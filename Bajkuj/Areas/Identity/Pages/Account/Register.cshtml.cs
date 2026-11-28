@@ -71,6 +71,16 @@ namespace Bajkuj.Areas.Identity.Pages.Account
         /// </summary>
         public class InputModel
         {
+            [Required(ErrorMessage = "Meno je povinné")]
+            [StringLength(100)]
+            [Display(Name = "Meno")]
+            public string Meno { get; set; }
+
+            [Required(ErrorMessage = "Priezvisko je povinné")]
+            [StringLength(100)]
+            [Display(Name = "Priezvisko")]
+            public string Priezvisko { get; set; }
+            
             /// <summary>
             ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
             ///     directly from your code. This API may change or be removed in future releases.
@@ -79,6 +89,12 @@ namespace Bajkuj.Areas.Identity.Pages.Account
             [EmailAddress]
             [Display(Name = "Email")]
             public string Email { get; set; }
+            
+            [Required]
+            [Phone]
+            [Display(Name = "Phone number")]
+            [RegularExpression(@"^\+421\d{9}$", ErrorMessage = "Použite formát +421XXXXXXXXX")]
+            public string PhoneNumber { get; set; }
 
             /// <summary>
             ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
@@ -117,6 +133,9 @@ namespace Bajkuj.Areas.Identity.Pages.Account
 
                 await _userStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
                 await _emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
+                user.PhoneNumber = Input.PhoneNumber;
+                user.Meno = Input.Meno;
+                user.Priezvisko = Input.Priezvisko;
                 var result = await _userManager.CreateAsync(user, Input.Password);
 
                 if (result.Succeeded)
