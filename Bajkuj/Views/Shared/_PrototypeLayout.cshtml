@@ -2,6 +2,7 @@
     var role = ViewData["PrototypeRole"] as string ?? "admin";
     var section = ViewData["PrototypeSection"] as string ?? "index";
     var isAdminPreview = role == "admin";
+    var showProfile = isAdminPreview || PreviewProfile.IsActive(Context.Request);
     var navigation = isAdminPreview ? PrototypeNavigation.Admin : PrototypeNavigation.User;
     var currentPath = Context.Request.PathBase.Add(Context.Request.Path);
     var userSection = PrototypeNavigation.User.Any(item => item.Section == section) ? section : "index";
@@ -21,6 +22,7 @@
     <link rel="stylesheet" href="~/css/actions.css" asp-append-version="true">
     <script src="~/prototype/prototype.js" asp-append-version="true" defer></script>
     <script src="~/prototype/bike-photos.js" asp-append-version="true" defer></script>
+    <script src="~/prototype/preview-forms.js" asp-append-version="true" defer></script>
 </head>
 <body>
     <div class="layout">
@@ -43,7 +45,7 @@
                     }
                 </ul>
             </nav>
-            @if (User.Identity?.IsAuthenticated != true)
+            @if (!showProfile)
             {
                 <a class="sign-out" asp-area="Identity" asp-page="/Account/Login"
                    asp-route-returnUrl="@currentPath" aria-label="@T("Prihlásiť sa")">
@@ -57,12 +59,12 @@
                 <partial name="_PrototypeNotifications" model="isAdminPreview" />
                 <span class="topbar-divider" aria-hidden="true"></span>
                 <div class="account">
-                    @if (User.Identity?.IsAuthenticated != true)
+                    @if (!showProfile)
                     {
                         <span class="account-name" data-profile-name>@(isAdminPreview ? "Martin Novotný" : "Peter Kováč")</span>
                         <span class="icon icon-account" aria-hidden="true"></span>
                     }
-                    @if (User.IsInRole(Bajkuj.Data.AdminAccounts.Role))
+                    @if (showProfile)
                     {
                         <details class="role-picker" name="account-panels" data-view="@role">
                             <summary>
@@ -76,9 +78,6 @@
                                    aria-current="@(!isAdminPreview ? "page" : null)">@T("Pohľad používateľa")</a>
                             </div>
                         </details>
-                    }
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
                         <partial name="_ProfileMenu" model="role" />
                     }
                 </div>

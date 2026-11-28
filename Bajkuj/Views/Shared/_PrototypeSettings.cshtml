@@ -1,50 +1,42 @@
 @{
     var isAdmin = (string?)ViewData["PrototypeRole"] == "admin";
     var role = isAdmin ? "admin" : "user";
+    var profile = PreviewProfile.ForRole(role);
 }
 <div class="intro"><h1>@T("Nastavenia")</h1><p>@T("Profil a predvoľby oznámení")</p></div>
 <div class="prototype-grid profile-layout">
     <section class="panel content-panel record-card">
-        @if (User.Identity?.IsAuthenticated == true)
+        @if (isAdmin || PreviewProfile.IsActive(Context.Request))
         {
             <h2>@T("Môj profil")</h2>
             <dl class="preview-facts">
-                <div><dt>@T("Meno a priezvisko")</dt><dd>@AccountProfile.DisplayName(User)</dd></div>
-                <div><dt>@T("Kontaktný e-mail")</dt><dd>@AccountProfile.Email(User)</dd></div>
+                <div><dt>@T("Meno a priezvisko")</dt><dd>@profile.DisplayName</dd></div>
+                <div><dt>@T("Kontaktný e-mail")</dt><dd>@profile.Email</dd></div>
             </dl>
-            @if (TempData["ProfileSaved"] is string saved)
-            {
-                <p role="status">@T(saved)</p>
-            }
-            var profileError = TempData["ProfileError"] as string;
-            <details class="profile-editor disclosure" open="@(profileError is not null)">
+            <details class="profile-editor disclosure">
                 <summary class="preview-action">@T("Upraviť profil")</summary>
-                @if (profileError is not null)
-                {
-                    <p class="rental-notice" role="alert">@T(profileError)</p>
-                }
-                <form class="preview-form" asp-route="edit-profile" method="post">
-                    <input type="hidden" name="role" value="@role">
+                <form class="preview-form" method="post" data-preview-form data-preview-message="@T("Ukážka · Zmeny sa neuložili.")">
                     <label for="first-name">@T("Meno")</label>
-                    <input id="first-name" name="firstName" autocomplete="given-name" value="@User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value" required maxlength="80">
+                    <input id="first-name" name="firstName" autocomplete="given-name" value="@profile.FirstName" required maxlength="80">
                     <label for="last-name">@T("Priezvisko")</label>
-                    <input id="last-name" name="lastName" autocomplete="family-name" value="@User.FindFirst(System.Security.Claims.ClaimTypes.Surname)?.Value" required maxlength="80">
+                    <input id="last-name" name="lastName" autocomplete="family-name" value="@profile.LastName" required maxlength="80">
                     <label for="account-email">@T("E-mail")</label>
-                    <input id="account-email" name="email" type="email" autocomplete="email" value="@AccountProfile.Email(User)" required maxlength="254">
+                    <input id="account-email" name="email" type="email" autocomplete="email" value="@profile.Email" required maxlength="254">
                     <label for="profile-password">@T("Aktuálne heslo pri zmene e-mailu")</label>
                     <input id="profile-password" name="password" type="password" autocomplete="current-password">
                     <button type="submit">@T("Uložiť profil")</button>
+                    <p data-preview-status role="status" hidden></p>
                 </form>
             </details>
         }
         else
         {
-            <h2>@T(isAdmin ? "Profil administrátora" : "Môj profil")</h2>
+            <h2>@T("Môj profil")</h2>
             <form class="preview-form" id="profile-preferences">
                 <label for="profile-name">@T("Meno a priezvisko")</label>
-                <input id="profile-name" name="displayName" type="text" value="@(isAdmin ? "Martin Novotný" : "Peter Kováč")" maxlength="80" required autocomplete="name">
+                <input id="profile-name" name="displayName" type="text" value="@profile.DisplayName" maxlength="80" required autocomplete="name">
                 <label for="profile-email">@T("Kontaktný e-mail")</label>
-                <input id="profile-email" name="contactEmail" type="email" value="@(isAdmin ? "martin.novotny@example.com" : "peter.kovac@example.com")" maxlength="254" required autocomplete="email">
+                <input id="profile-email" name="contactEmail" type="email" value="@profile.Email" maxlength="254" required autocomplete="email">
                 <button type="submit">@T("Uložiť profil")</button>
             </form>
             <p class="quiet">@T("Ukážkový profil sa uloží v tomto prehliadači. Prihlasovací účet sa spravuje samostatne.")</p>

@@ -1,11 +1,11 @@
 @page
-@model ResendEmailConfirmationModel
+@model AccountPreviewPage
 @{
     ViewData["Title"] = T("Znova odoslať potvrdzovací e-mail");
 }
 <h1>@ViewData["Title"]</h1>
 <p>@T("Zadajte e-mailovú adresu svojho účtu.")</p>
-<form method="post">
+<form method="post" data-preview-form data-preview-message="@T("Ukážka · E-mail sa neodoslal.")">
     <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
     <div class="form-group">
         <label asp-for="Input.Email">@T("E-mail")</label>
@@ -13,6 +13,7 @@
         <span asp-validation-for="Input.Email" class="text-danger"></span>
     </div>
     <button type="submit">@T("Odoslať potvrdzovací e-mail")</button>
+    <p data-preview-status role="status" hidden></p>
 </form>
 
 @section Scripts {

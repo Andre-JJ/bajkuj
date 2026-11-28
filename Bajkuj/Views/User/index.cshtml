@@ -7,9 +7,9 @@
     var daysLeft = rental.End.DayNumber - PrototypeContract.Today.DayNumber;
 }
 
-@if (User.Identity?.IsAuthenticated == true)
+@if (PreviewProfile.IsActive(Context.Request))
 {
-    <div class="intro"><h1>@T("Domov")</h1><p>@T("Vitajte, {0}!", AccountProfile.DisplayName(User))</p></div>
+    <div class="intro"><h1>@T("Domov")</h1><p>@T("Vitajte, {0}!", PreviewProfile.ForRole("user").DisplayName)</p></div>
     <div class="user-home">
         <a class="panel" asp-route="my-rentals"><strong>@T("Moje prenájmy")</strong>@T("Aktívne prenájmy: {0} z 3", ViewData["ActiveRentals"] ?? 0)</a>
         <a class="panel" asp-route="prototype" asp-route-role="user" asp-route-section="bicykle"><strong>@T("Prezrieť bicykle")</strong>@T("Modely a dostupnosť")</a>

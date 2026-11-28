@@ -65,8 +65,9 @@
                                 }
                                 else if (active)
                                 {
-                                    <form class="preview-form" asp-route="cancel-rental" asp-route-id="@rental.Id" method="post">
+                                    <form class="preview-form" method="post" data-preview-form data-preview-message="@T("Ukážka · Zmeny sa neuložili.")">
                                         <button type="submit">@T("Zrušiť prenájom")</button>
+                                        <p data-preview-status role="status" hidden></p>
                                     </form>
                                 }
                             </div>

@@ -1,10 +1,11 @@
 @page
-@model LoginModel
+@model AccountPreviewPage
 @{
     ViewData["Title"] = T("Prihlásiť sa");
 }
 <h1>@ViewData["Title"]</h1>
-<form method="post" asp-route-returnUrl="@Model.ReturnUrl">
+<form method="post" asp-route-returnUrl="@Model.ReturnUrl"
+      data-preview-form data-preview-account="open" data-preview-next="@Model.ReturnUrl">
     <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
     <div class="form-group">
         <label asp-for="Input.Email">@T("E-mail")</label>
@@ -26,17 +27,6 @@
         <p><a asp-page="./ResendEmailConfirmation" asp-route-returnUrl="@Model.ReturnUrl">@T("Znova odoslať potvrdzovací e-mail")</a></p>
     </div>
 </form>
-@if (Model.ExternalLogins is { Count: > 0 })
-{
-    <form id="external-account" asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post">
-        <h2>@T("Prihlásenie cez inú službu")</h2>
-        @foreach (var provider in Model.ExternalLogins)
-        {
-            <button type="submit" name="provider" value="@provider.Name">@provider.DisplayName</button>
-        }
-    </form>
-}
-
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }

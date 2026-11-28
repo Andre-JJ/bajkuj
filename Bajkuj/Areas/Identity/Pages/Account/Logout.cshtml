@@ -1,12 +1,13 @@
 @page
-@model LogoutModel
+@model AccountPreviewPage
 @{
     ViewData["Title"] = T("Odhlásiť sa");
 }
 <h1>@ViewData["Title"]</h1>
-@if (User.Identity?.IsAuthenticated == true)
+@if (PreviewProfile.IsActive(HttpContext.Request))
 {
-    <form asp-page="./Logout" asp-route-returnUrl="@HttpContext.Request.Query["returnUrl"]" method="post">
+    <form asp-page="./Logout" asp-route-returnUrl="@HttpContext.Request.Query["returnUrl"]" method="post"
+          data-preview-form data-preview-account="close" data-preview-next="@Url.Action("Index", "Home", new { area = "" })">
         <button type="submit">@T("Odhlásiť sa")</button>
     </form>
 }

@@ -1,7 +1,6 @@
 @page
-@model ConfirmEmailModel
 @{
     ViewData["Title"] = T("Potvrdenie e-mailu");
 }
 <h1>@ViewData["Title"]</h1>
-<p role="status">@AccountError(Model.StatusMessage ?? "")</p>
+<p role="status">@T("Ukážka · E-mail nebol potvrdený.")</p>

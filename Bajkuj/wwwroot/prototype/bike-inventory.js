@@ -4,7 +4,7 @@ if (deleteBikeDialog) {
     const name = deleteBikeDialog.querySelector("[data-delete-bike-name]");
     for (const button of document.querySelectorAll("[data-delete-bike]")) {
         button.addEventListener("click", () => {
-            form.action = button.dataset.deleteUrl;
+            form.querySelector("[data-preview-status]").hidden = true;
             name.textContent = button.dataset.bikeName;
             deleteBikeDialog.showModal();
         });

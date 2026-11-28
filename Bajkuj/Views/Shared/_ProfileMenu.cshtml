@@ -4,10 +4,11 @@
         <span class="profile-menu-icon" aria-hidden="true"></span>
     </summary>
     <div class="profile-menu-panel">
-        <strong>@AccountProfile.DisplayName(User)</strong>
+        <strong>@PreviewProfile.ForRole(Model).DisplayName</strong>
         <a asp-area="" asp-route="prototype" asp-route-role="@Model" asp-route-section="nastavenia">@T("Nastavenia")</a>
         <form asp-area="Identity" asp-page="/Account/Logout"
-              asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
+              asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post"
+              data-preview-form data-preview-account="close" data-preview-next="@Url.Action("Index", "Home", new { area = "" })">
             <button type="submit">@T("Odhlásiť sa")</button>
         </form>
     </div>

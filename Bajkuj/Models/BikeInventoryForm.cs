@@ -8,5 +8,5 @@ public class BikeInventoryForm
     public int? Units { get; set; } = 1;
     public string? MonthlyPrice { get; set; }
     public string? YearlyPrice { get; set; }
-    public IFormFile? Photo { get; set; }
+    public string? Photo { get; set; }
 }

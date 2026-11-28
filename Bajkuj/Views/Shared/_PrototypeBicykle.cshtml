@@ -3,7 +3,7 @@
 @{
     ViewData["Title"] = T("Bicykle") + " – Bajkuj v meste";
     Layout = "_PrototypeLayout";
-    var isAdmin = (string?)ViewData["PrototypeRole"] == "admin" && User.IsInRole(Bajkuj.Data.AdminAccounts.Role);
+    var isAdmin = (string?)ViewData["PrototypeRole"] == "admin";
 }
 
 <div class="intro"><h1>@T("Bicykle")</h1><p>@T(isAdmin ? "Evidencia vozového parku" : "Katalóg bicyklov a ich dostupnosť")</p></div>
@@ -88,7 +88,6 @@
                         <a class="preview-action" asp-route="inventory-edit" asp-route-id="@bicykel.Id"
                            aria-label="@T("Upraviť bicykel {0}", bicykel.Model)">@T("Upraviť")</a>
                         <button class="inventory-delete-button" type="button" data-delete-bike
-                                data-delete-url="@Url.RouteUrl("inventory-delete", new { id = bicykel.Id })"
                                 data-bike-name="@bicykel.Model" aria-label="@T("Odstrániť bicykel {0}", bicykel.Model)">@T("Odstrániť")</button>
                     </div>
                 }
@@ -108,11 +107,12 @@
         <h2 id="inventory-delete-title">@T("Odstrániť bicykel?")</h2>
         <p><strong data-delete-bike-name></strong></p>
         <p id="inventory-delete-description">@T("Bicykel a jeho kusy sa odstránia z katalógu. História prenájmov sa zachová.")</p>
-        <form id="inventory-delete-form" method="post" asp-antiforgery="true">
+        <form id="inventory-delete-form" method="post" data-preview-form data-preview-message="@T("Ukážka · Zmeny sa neuložili.")">
             <div class="inventory-card-actions">
                 <button class="inventory-cancel-button" type="button" data-cancel-delete autofocus>@T("Zrušiť")</button>
                 <button class="inventory-delete-button" type="submit">@T("Odstrániť bicykel")</button>
             </div>
+            <p data-preview-status role="status" hidden></p>
         </form>
     </dialog>
 }

@@ -61,7 +61,6 @@ html { scroll-behavior: smooth; }
 .landing-faq { max-width: 55rem; }
 .landing-faq details { border-bottom: 1px solid #deded5; }
 .landing-faq summary { padding: .85rem .15rem; cursor: pointer; font-weight: 700; }
-.landing-faq summary:hover { background: #fff7d0; }
 .landing-faq details p { padding: 0 .15rem .9rem; line-height: 1.6; color: #505050; }
 .landing-footer { background: #202020; color: white; font-size: .95rem; }
 .landing-footer-signed-in { justify-content: center; text-align: center; }

@@ -3,7 +3,7 @@
     Layout = null;
     ViewData["Title"] = T("Bajkuj v meste – prenájom bicyklov");
     var userHome = Url.RouteUrl("prototype", new { role = "user", section = "index" });
-    var isSignedIn = User.Identity?.IsAuthenticated == true;
+    var isSignedIn = PreviewProfile.IsActive(Context.Request);
     var bikeTypes = Model.GroupBy(stock => stock.Bike.Typ).OrderBy(type => T(type.Key)).ToList();
     var selectedBike = Model.FirstOrDefault()?.Bike;
     var questions = new (string Question, string Answer)[]
@@ -28,6 +28,7 @@
     <link rel="stylesheet" href="~/css/profile-menu.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/actions.css" asp-append-version="true">
     <script src="~/prototype/bike-photos.js" asp-append-version="true" defer></script>
+    <script src="~/prototype/preview-forms.js" asp-append-version="true" defer></script>
 </head>
 <body class="landing">
     <a class="skip-link" href="#content">@T("Preskočiť na obsah")</a>

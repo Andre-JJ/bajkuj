@@ -1,6 +1,4 @@
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Mvc.Filters;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Razor.TagHelpers;
 
 namespace Bajkuj.Localization;
@@ -50,29 +48,6 @@ public static partial class AppText
         if (message.StartsWith("Passwords must use at least ", StringComparison.Ordinal) && numbers.Count == 1)
             return $"Heslo musí obsahovať aspoň {numbers[0].Value} rôznych znakov.";
         return message;
-    }
-}
-
-public sealed class LocalizedAccountErrors : IPageFilter
-{
-    public void OnPageHandlerSelected(PageHandlerSelectedContext context) { }
-    public void OnPageHandlerExecuting(PageHandlerExecutingContext context) { }
-
-    public void OnPageHandlerExecuted(PageHandlerExecutedContext context)
-    {
-        if (!string.Equals(context.RouteData.Values["area"] as string, "Identity", StringComparison.OrdinalIgnoreCase))
-            return;
-
-        foreach (var entry in context.ModelState.Values)
-        {
-            for (var i = 0; i < entry.Errors.Count; i++)
-            {
-                var error = entry.Errors[i];
-                var translated = AppText.AccountError(error.ErrorMessage);
-                if (translated != error.ErrorMessage)
-                    entry.Errors[i] = new ModelError(translated);
-            }
-        }
     }
 }
 
