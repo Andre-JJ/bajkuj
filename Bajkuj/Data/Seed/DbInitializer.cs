@@ -11,7 +11,7 @@ public class DbInitializer
         var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
         var config = services.GetRequiredService<IConfiguration>();
 
-        await RoleSeeder.SeedAsync(roleManager);   // roles first
-        await AdminSeeder.SeedAsync(userManager, config); // then users
+        await RoleSeeder.SeedAsync(roleManager);
+        await AdminSeeder.SeedAsync(userManager, config);
     }
 }
