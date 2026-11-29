@@ -102,7 +102,7 @@ namespace Bajkuj.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<decimal>("CenaZaDen")
+                    b.Property<decimal>("CenaRocne")
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
@@ -125,7 +125,7 @@ namespace Bajkuj.Migrations
 
                     b.ToTable("Bicykle", t =>
                         {
-                            t.HasCheckConstraint("CK_Bicykel_Cena", "CenaZaDen >= 0");
+                            t.HasCheckConstraint("CK_Bicykel_Cena", "CenaRocne >= 0");
                         });
                 });
 

@@ -6,6 +6,6 @@ public class Bicykel
     public string Model { get; set; } = "";
     public string Typ { get; set; } = "";
     public string Stav { get; set; } = "dostupny";
-    public decimal CenaZaDen { get; set; }
+    public decimal CenaRocne { get; set; }
     public DateTime DatumPridania { get; set; }
 }

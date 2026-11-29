@@ -19,8 +19,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
         b.Entity<Bicykel>(e =>
         {
-            e.Property(x => x.CenaZaDen).HasPrecision(10, 2);
-            e.ToTable(t => t.HasCheckConstraint("CK_Bicykel_Cena", "CenaZaDen >= 0"));
+            e.Property(x => x.CenaRocne).HasPrecision(10, 2);
+            e.ToTable(t => t.HasCheckConstraint("CK_Bicykel_Cena", "CenaRocne >= 0"));
         });
 
         b.Entity<Prenajom>(e =>
