@@ -1,0 +1,38 @@
+@model Prenajom
+@{
+    ViewData["Title"] = T("Prenajať bicykel");
+    var bike = Model.Bicykel;
+    var bikeName = string.IsNullOrWhiteSpace(bike.Model) ? T("Bicykel č. {0}", bike.CisloBicykla) : bike.Model;
+}
+<div class="rental-page">
+    <div class="intro"><h1>@ViewData["Title"]</h1></div>
+    <div class="checkout-grid">
+        <section class="panel content-panel record-card checkout-summary" aria-labelledby="rental-bike-heading">
+            <div class="checkout-bike">
+                <span class="icon icon-bike" aria-hidden="true"></span>
+                <div>
+                    <h2 id="rental-bike-heading">@bikeName</h2>
+                    @if (!string.IsNullOrWhiteSpace(bike.Typ))
+                    {
+                        <p class="quiet">@T(bike.Typ)</p>
+                    }
+                </div>
+            </div>
+            <dl class="preview-facts">
+                <div><dt>@T("Dĺžka prenájmu")</dt><dd>@T("Ročný prenájom")</dd></div>
+                <div class="checkout-total"><dt>@T("Cena za rok")</dt><dd>@PrototypeOperations.Money(bike.CenaRocne)</dd></div>
+            </dl>
+            <div class="preview-links"><a asp-route="prototype" asp-route-role="user" asp-route-section="bicykle">@T("Späť na bicykle")</a></div>
+        </section>
+        <section class="panel content-panel record-card rental-date" aria-labelledby="rental-date-heading">
+            <h2 id="rental-date-heading">@T("Termín prenájmu")</h2>
+            <form class="preview-form" asp-route="rental-payment" asp-route-id="@Model.BicykelId" method="get">
+                <label for="rental-start">@T("Začiatok prenájmu")</label>
+                <input id="rental-start" type="date" name="startDate" value="@Model.DatumOd.ToString("yyyy-MM-dd")"
+                       min="@DateTime.Today.ToString("yyyy-MM-dd")" max="9998-12-31" aria-describedby="rental-date-note" required>
+                <p class="quiet" id="rental-date-note">@T("Prenájom trvá jeden rok od zvoleného dátumu.")</p>
+                <button type="submit">@T("Pokračovať k platbe")</button>
+            </form>
+        </section>
+    </div>
+</div>

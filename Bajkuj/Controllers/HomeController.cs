@@ -2,15 +2,42 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Bajkuj.Models;
 using Microsoft.AspNetCore.Authorization;
+using Bajkuj.Data;
+using Bajkuj.Localization;
+using Microsoft.AspNetCore.Localization;
+using Microsoft.EntityFrameworkCore;
 
 namespace Bajkuj.Controllers;
 
-public class HomeController : Controller
+public class HomeController(ApplicationDbContext db) : Controller
 {
     [AllowAnonymous]
-    public IActionResult Index()
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult SetLanguage(string? culture, string? returnUrl)
     {
-        return View();
+        if (culture is not (AppText.Slovak or AppText.English))
+            return BadRequest();
+
+        Response.Cookies.Append(CookieRequestCultureProvider.DefaultCookieName,
+            CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)),
+            new CookieOptions
+            {
+                Expires = DateTimeOffset.UtcNow.AddYears(1),
+                HttpOnly = true,
+                IsEssential = true,
+                SameSite = SameSiteMode.Lax,
+                Secure = Request.IsHttps
+            });
+
+        return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Index));
+    }
+
+    [AllowAnonymous]
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    {
+        return View(await db.Bicykle.AsNoTracking().OrderBy(bike => bike.CisloBicykla)
+            .ToListAsync(cancellationToken));
     }
 
     [AllowAnonymous]

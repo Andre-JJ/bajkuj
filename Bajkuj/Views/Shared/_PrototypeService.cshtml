@@ -1,14 +1,34 @@
 @{
     var isAdmin = (string?)ViewData["PrototypeRole"] == "admin";
-    var services = PrototypeOperations.Services.Where(service => isAdmin || service.TenantId == PrototypeOperations.PreviewTenantId);
+    static bool IsOpen(PrototypeOperations.Service service) => service.Status != "Vyriešená";
+
+    var services = isAdmin
+        ? PrototypeOperations.Services.OrderByDescending(IsOpen)
+        : PrototypeOperations.Services.Where(service => service.TenantId == PrototypeOperations.PreviewTenantId);
 }
-<div class="intro"><h1>Servis</h1><p>@(isAdmin ? "Stav servisných požiadaviek a ďalšie kroky" : "Priebeh servisu vašich bicyklov")</p></div>
-<ul class="prototype-grid">
+<div class="intro"><h1>@T("Servis")</h1><p>@T(isAdmin ? "Stav servisných požiadaviek a ďalšie kroky" : "Priebeh servisu vašich bicyklov")</p></div>
+@if (isAdmin)
+{
+    <div class="filter-bar">
+        <label for="service-filter">@T("Stav")</label>
+        <select id="service-filter" data-filter="service-requests" data-empty="service-empty">
+            <option value="">@T("Všetky požiadavky")</option>
+            <option value="open">@T("Otvorené požiadavky")</option>
+            <option value="resolved">@T("Vyriešené požiadavky")</option>
+        </select>
+    </div>
+}
+<ul class="prototype-grid" id="service-requests">
     @foreach (var service in services)
     {
-        <li class="panel content-panel record-card">
-            <div class="record-heading"><span class="quiet">@service.Number</span><span class="contract-status" data-status="@service.Status">@service.Status</span></div>
-            <h2>@service.Issue</h2><p><strong>@service.Bike</strong></p><p>@service.Update</p>
+        var filterValue = IsOpen(service) ? "open" : "resolved";
+        <li class="panel content-panel record-card" data-filter-value="@(isAdmin ? filterValue : null)">
+            <div class="record-heading"><span class="quiet">@service.Number</span><span class="contract-status" data-status="@service.Status">@T(service.Status)</span></div>
+            <h2>@T(service.Issue)</h2><p><strong>@service.Bike</strong></p><p>@T(service.Update)</p>
         </li>
     }
 </ul>
+@if (isAdmin)
+{
+    <p id="service-empty" class="quiet" hidden>@T("Pre vybraný stav sa nenašli žiadne požiadavky.")</p>
+}

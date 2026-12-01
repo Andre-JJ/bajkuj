@@ -1,10 +1,11 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc.Authorization;
+using Microsoft.AspNetCore.Localization;
 using Bajkuj.Data;
 using Bajkuj.Models;
 using Bajkuj.Data.Seed;
+using Bajkuj.Localization;
 
 DotNetEnv.Env.TraversePath().Load();
 
@@ -22,6 +23,14 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddControllersWithViews();
+builder.Services.Configure<RequestLocalizationOptions>(options =>
+{
+    options.SetDefaultCulture(AppText.Slovak)
+        .AddSupportedCultures(AppText.Slovak, AppText.English)
+        .AddSupportedUICultures(AppText.Slovak, AppText.English);
+    options.RequestCultureProviders.Clear();
+    options.RequestCultureProviders.Add(new CookieRequestCultureProvider());
+});
 
 builder.Services.AddAuthorization(options =>
 {
@@ -57,6 +66,7 @@ else
 
 app.UseHttpsRedirection();
 app.UseRouting();
+app.UseRequestLocalization();
 
 app.UseAuthentication();
 app.UseAuthorization();
