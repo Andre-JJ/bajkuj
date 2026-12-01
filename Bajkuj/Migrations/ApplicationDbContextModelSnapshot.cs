@@ -102,9 +102,16 @@ namespace Bajkuj.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<decimal>("CenaZaDen")
+                    b.Property<decimal>("CenaRocne")
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
+
+                    b.Property<int>("CisloBicykla")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CisloKluca")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
 
                     b.Property<DateTime>("DatumPridania")
                         .HasColumnType("datetime(6)");
@@ -112,6 +119,10 @@ namespace Bajkuj.Migrations
                     b.Property<string>("Model")
                         .IsRequired()
                         .HasColumnType("longtext");
+
+                    b.Property<string>("Poznamka")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
 
                     b.Property<string>("Stav")
                         .IsRequired()
@@ -121,11 +132,22 @@ namespace Bajkuj.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("VyrobneCislo")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CisloBicykla")
+                        .IsUnique();
+
+                    b.HasIndex("CisloKluca");
+
+                    b.HasIndex("VyrobneCislo");
 
                     b.ToTable("Bicykle", t =>
                         {
-                            t.HasCheckConstraint("CK_Bicykel_Cena", "CenaZaDen >= 0");
+                            t.HasCheckConstraint("CK_Bicykel_Cena", "CenaRocne >= 0");
                         });
                 });
 

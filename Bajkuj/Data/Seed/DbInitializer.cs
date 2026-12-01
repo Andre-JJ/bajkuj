@@ -10,8 +10,10 @@ public class DbInitializer
         var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
         var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
         var config = services.GetRequiredService<IConfiguration>();
+        var db = services.GetRequiredService<ApplicationDbContext>();
 
         await RoleSeeder.SeedAsync(roleManager);
         await AdminSeeder.SeedAsync(userManager, config);
+        await BikeSeeder.SeedAsync(db);
     }
 }

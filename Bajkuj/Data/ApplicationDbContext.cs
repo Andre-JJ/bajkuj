@@ -19,8 +19,16 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
         b.Entity<Bicykel>(e =>
         {
-            e.Property(x => x.CenaZaDen).HasPrecision(10, 2);
-            e.ToTable(t => t.HasCheckConstraint("CK_Bicykel_Cena", "CenaZaDen >= 0"));
+            e.Property(x => x.CenaRocne).HasPrecision(10, 2);
+            e.ToTable(t => t.HasCheckConstraint("CK_Bicykel_Cena", "CenaRocne >= 0"));
+            
+            e.HasIndex(x => x.CisloBicykla).IsUnique();
+            e.HasIndex(x => x.CisloKluca);
+            e.HasIndex(x => x.VyrobneCislo);
+
+            e.Property(x => x.CisloKluca).HasMaxLength(20);
+            e.Property(x => x.VyrobneCislo).HasMaxLength(20);
+            e.Property(x => x.Poznamka).HasMaxLength(500);
         });
 
         b.Entity<Prenajom>(e =>
