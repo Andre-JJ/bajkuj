@@ -36,4 +36,46 @@
         <p data-preferences-status role="status" data-saved="@T("Predvoľby boli uložené.")"
            data-unsaved="@T("Predvoľby platia na tejto stránke. Prehliadač ich nemohol uložiť.")"></p>
     </section>
+    @if (isAdmin)
+    {
+        <section class="panel content-panel record-card" aria-labelledby="admin-settings-title">
+            <h2 id="admin-settings-title">@T("Správa administrátorov")</h2>
+            <button type="button" class="preview-action" id="open-add-admin" aria-haspopup="dialog" hidden>
+                @T("Pridať administrátora")
+            </button>
+            <p id="add-admin-status" role="status" data-preview-complete="@T("Formulár prešiel kontrolou.")"></p>
+
+            <dialog class="inventory-dialog" id="add-admin-dialog" aria-labelledby="add-admin-title" aria-describedby="add-admin-description">
+                <h2 id="add-admin-title">@T("Vytvoriť účet administrátora")</h2>
+                <p class="quiet" id="add-admin-description">@T("Pridanie administrátora je zatiaľ dostupné ako náhľad.")</p>
+                <form class="preview-form" id="add-admin-form" method="dialog">
+                    <label for="new-admin-first-name">@T("Meno")</label>
+                    <input type="text" name="@nameof(ApplicationUser.Meno)" id="new-admin-first-name"
+                           autocomplete="given-name" maxlength="100" pattern=".*\S.*" required autofocus>
+                    <label for="new-admin-last-name">@T("Priezvisko")</label>
+                    <input type="text" name="@nameof(ApplicationUser.Priezvisko)" id="new-admin-last-name"
+                           autocomplete="family-name" maxlength="100" pattern=".*\S.*" required>
+                    <label for="new-admin-email">@T("E-mail")</label>
+                    <input type="email" name="@nameof(ApplicationUser.Email)" id="new-admin-email"
+                           autocomplete="email" maxlength="254" required>
+                    <label for="new-admin-phone">@T("Telefón")</label>
+                    <input type="tel" name="@nameof(ApplicationUser.PhoneNumber)" id="new-admin-phone"
+                           autocomplete="tel" pattern="\+421[0-9]{9}" placeholder="+421900123456"
+                           aria-describedby="new-admin-phone-format" required>
+                    <span class="quiet" id="new-admin-phone-format">@T("Použite formát +421XXXXXXXXX.")</span>
+                    <label for="new-admin-password">@T("Heslo")</label>
+                    <input type="password" name="Password" id="new-admin-password"
+                           autocomplete="new-password" minlength="6" maxlength="100" required>
+                    <label for="new-admin-confirm-password">@T("Potvrďte heslo")</label>
+                    <input type="password" name="ConfirmPassword" id="new-admin-confirm-password"
+                           autocomplete="new-password" minlength="6" maxlength="100" required
+                           data-mismatch-message="@T("Heslá sa nezhodujú.")">
+                    <div class="inventory-card-actions">
+                        <button type="button" class="inventory-cancel-button" id="cancel-add-admin">@T("Zrušiť")</button>
+                        <button type="submit">@T("Potvrdiť náhľad")</button>
+                    </div>
+                </form>
+            </dialog>
+        </section>
+    }
 </div>

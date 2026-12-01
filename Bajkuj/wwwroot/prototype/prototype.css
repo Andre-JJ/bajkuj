@@ -190,7 +190,8 @@ td:last-child { text-align: right; padding-left: 0; padding-right: .35rem; }
 .preview-facts dd { margin: .15rem 0 0; overflow-wrap: anywhere; }
 .preview-form { display: grid; gap: .5rem; }
 .preview-form textarea { width: 100%; resize: vertical; }
-.preview-form button { justify-self: start; cursor: pointer; padding: .65rem 1rem; border: 0; border-radius: .5rem; background: var(--yellow); color: inherit; font: inherit; font-weight: 700; }
+.preview-form button[type="submit"], .record-card button.preview-action { justify-self: start; cursor: pointer; padding: .65rem 1rem; border: 0; border-radius: .5rem; background: var(--yellow); color: inherit; font: inherit; font-weight: 700; }
+#add-admin-form { margin-top: .75rem; }
 .report-row { display: grid; grid-template-columns: minmax(7rem, 1fr) 2fr auto; align-items: center; gap: .75rem; }
 .report-row meter { width: 100%; }
 .agreement-list { margin-top: 1.25rem; }
