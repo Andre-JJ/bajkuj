@@ -1,0 +1,34 @@
+@model Bicykel
+@{
+    Layout = "_PrototypeLayout";
+    ViewData["Title"] = T(Model.Id == 0 ? "Pridať bicykel" : "Upraviť bicykel");
+}
+<div class="intro"><h1>@ViewData["Title"]</h1></div>
+<section class="panel content-panel inventory-editor">
+    <fieldset disabled>
+        <div class="inventory-form-grid">
+            <div>
+                <label asp-for="CisloBicykla">@T("Evidenčné číslo")</label>
+                <input asp-for="CisloBicykla">
+            </div>
+            <div>
+                <label asp-for="Model">@T("Názov bicykla")</label>
+                <input asp-for="Model">
+            </div>
+            <div>
+                <label asp-for="Typ">@T("Typ")</label>
+                <input asp-for="Typ">
+            </div>
+            <div>
+                <label asp-for="Stav">@T("Stav")</label>
+                <input asp-for="Stav">
+            </div>
+            <div>
+                <label asp-for="CenaRocne">@T("Cena za rok") (€)</label>
+                <input asp-for="CenaRocne">
+            </div>
+        </div>
+    </fieldset>
+    <p class="quiet">@T("Ukladanie zmien zatiaľ nie je dostupné.")</p>
+    <a asp-route="prototype" asp-route-role="admin" asp-route-section="bicykle">@T("Späť na bicykle")</a>
+</section>

@@ -1,0 +1,40 @@
+@model IReadOnlyList<Prenajom>
+@{
+    ViewData["Title"] = T("Moje prenájmy");
+}
+<div class="intro"><h1>@ViewData["Title"]</h1></div>
+<section class="panel content-panel record-card">
+    @if (Model.Count == 0)
+    {
+        <p>@T("Zatiaľ nemáte žiadne prenájmy.")</p>
+    }
+    else
+    {
+        <ul class="disclosure-list">
+            @foreach (var rental in Model)
+            {
+                var bike = rental.Bicykel;
+                <li>
+                    <details class="disclosure">
+                        <summary>
+                            <strong>@(string.IsNullOrWhiteSpace(bike.Model) ? T("Bicykel č. {0}", bike.CisloBicykla) : bike.Model)</strong>
+                            <span>@T(rental.Stav)</span>
+                        </summary>
+                        <dl class="preview-facts">
+                            <div><dt>@T("Začiatok prenájmu")</dt><dd>@rental.DatumOd.ToString("d")</dd></div>
+                            @if (rental.DatumDo is DateTime end)
+                            {
+                                <div><dt>@T("Dátum vrátenia")</dt><dd>@end.ToString("d")</dd></div>
+                            }
+                            @if (rental.CelkovaCena is decimal price)
+                            {
+                                <div><dt>@T("Celková cena")</dt><dd>@PrototypeOperations.Money(price)</dd></div>
+                            }
+                        </dl>
+                    </details>
+                </li>
+            }
+        </ul>
+    }
+</section>
+<div class="preview-links"><a asp-route="prototype" asp-route-role="user" asp-route-section="bicykle">@T("Prezrieť bicykle")</a></div>

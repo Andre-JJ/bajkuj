@@ -1,37 +1,39 @@
+@inject Microsoft.AspNetCore.Identity.UserManager<ApplicationUser> UserManager
 @{
     var isAdmin = (string?)ViewData["PrototypeRole"] == "admin";
     var role = isAdmin ? "admin" : "user";
+    var profile = await UserManager.GetUserAsync(User);
 }
-<div class="intro"><h1>Nastavenia</h1><p>Profil a predvoľby oznámení</p></div>
-<div class="prototype-grid">
+<div class="intro"><h1>@T("Nastavenia")</h1><p>@T("Profil a predvoľby oznámení")</p></div>
+<div class="prototype-grid profile-layout">
     <section class="panel content-panel record-card">
-        <h2>@(isAdmin ? "Profil administrátora" : "Môj profil")</h2>
-        <form class="preview-form" id="profile-preferences">
-            <label for="profile-name">Meno a priezvisko</label>
-            <input id="profile-name" name="displayName" type="text" value="@(isAdmin ? "Martin Novotný" : "Peter Kováč")" maxlength="80" required autocomplete="name">
-            <label for="profile-email">Kontaktný e-mail</label>
-            <input id="profile-email" name="contactEmail" type="email" value="@(isAdmin ? "martin.novotny@example.com" : "peter.kovac@example.com")" maxlength="254" required autocomplete="email">
-            <button type="submit">Uložiť profil</button>
-        </form>
-        <p class="quiet">Ukážkový profil sa uloží v tomto prehliadači. Prihlasovací účet sa spravuje samostatne.</p>
-        <p data-profile-status role="status"></p>
+        <h2>@T("Môj profil")</h2>
+        @if (profile is not null)
+        {
+            <dl class="preview-facts">
+                <div><dt>@T("Meno a priezvisko")</dt><dd>@profile.Meno @profile.Priezvisko</dd></div>
+                <div><dt>@T("Kontaktný e-mail")</dt><dd>@profile.Email</dd></div>
+            </dl>
+            <a class="preview-action" asp-area="Identity" asp-page="/Account/Manage/Index">@T("Upraviť profil")</a>
+        }
     </section>
     <section class="panel content-panel record-card">
-        <h2>Oznámenia v aplikácii</h2>
-        <p>Vyberte, čo sa má zobrazovať po kliknutí na zvonček.</p>
+        <h2>@T("Oznámenia v aplikácii")</h2>
+        <p>@T("Vyberte, čo sa má zobrazovať po kliknutí na zvonček.")</p>
         <form class="preview-form" id="notification-preferences" data-role="@role">
-            <label class="preference-option"><input type="checkbox" name="renewal" checked> Pripomienky pred koncom prenájmu</label>
-            <label class="preference-option"><input type="checkbox" name="ended" checked> Oznámenia o ukončených prenájmoch</label>
-            <label for="reminder-days">Pripomenúť koniec prenájmu</label>
+            <label class="preference-option"><input type="checkbox" name="renewal" checked> @T("Pripomienky pred koncom prenájmu")</label>
+            <label class="preference-option"><input type="checkbox" name="ended" checked> @T("Oznámenia o ukončených prenájmoch")</label>
+            <label for="reminder-days">@T("Pripomenúť koniec prenájmu")</label>
             <select id="reminder-days" name="reminderDays">
-                <option value="1">1 deň vopred</option>
-                <option value="3">3 dni vopred</option>
-                <option value="7" selected>7 dní vopred</option>
-                <option value="14">14 dní vopred</option>
+                <option value="1">@T("1 deň vopred")</option>
+                <option value="3">@T("3 dni vopred")</option>
+                <option value="7" selected>@T("7 dní vopred")</option>
+                <option value="14">@T("14 dní vopred")</option>
             </select>
-            <button type="submit">Uložiť predvoľby</button>
+            <button type="submit">@T("Uložiť predvoľby")</button>
         </form>
-        <p class="quiet">Predvoľby sa ukladajú v tomto prehliadači.</p>
-        <p data-preferences-status role="status"></p>
+        <p class="quiet">@T("Predvoľby sa ukladajú v tomto prehliadači.")</p>
+        <p data-preferences-status role="status" data-saved="@T("Predvoľby boli uložené.")"
+           data-unsaved="@T("Predvoľby platia na tejto stránke. Prehliadač ich nemohol uložiť.")"></p>
     </section>
 </div>

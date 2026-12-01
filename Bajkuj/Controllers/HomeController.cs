@@ -2,15 +2,18 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Bajkuj.Models;
 using Microsoft.AspNetCore.Authorization;
+using Bajkuj.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Bajkuj.Controllers;
 
-public class HomeController : Controller
+public class HomeController(ApplicationDbContext db) : Controller
 {
     [AllowAnonymous]
-    public IActionResult Index()
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
-        return View();
+        return View(await db.Bicykle.AsNoTracking().OrderBy(bike => bike.CisloBicykla)
+            .ToListAsync(cancellationToken));
     }
 
     [AllowAnonymous]

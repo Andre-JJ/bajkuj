@@ -1,0 +1,20 @@
+@model Prenajom
+@{
+    ViewData["Title"] = T("Prenajať bicykel");
+}
+<div class="intro"><h1>@ViewData["Title"]</h1><p>@(string.IsNullOrWhiteSpace(Model.Bicykel.Model) ? T("Bicykel č. {0}", Model.Bicykel.CisloBicykla) : Model.Bicykel.Model)</p></div>
+<div class="checkout-grid">
+    <section class="panel content-panel record-card">
+        <form class="preview-form" asp-route="rental-payment" asp-route-id="@Model.BicykelId" method="get">
+            <label for="rental-start">@T("Začiatok prenájmu")</label>
+            <input id="rental-start" type="date" name="startDate" value="@Model.DatumOd.ToString("yyyy-MM-dd")"
+                   min="@DateTime.Today.ToString("yyyy-MM-dd")" max="9998-12-31" required>
+            <dl class="preview-facts">
+                <div><dt>@T("Dĺžka prenájmu")</dt><dd>@T("Ročný prenájom")</dd></div>
+                <div><dt>@T("Cena za rok")</dt><dd>@PrototypeOperations.Money(Model.Bicykel.CenaRocne)</dd></div>
+            </dl>
+            <button type="submit">@T("Pokračovať k platbe")</button>
+        </form>
+        <div class="preview-links"><a asp-route="prototype" asp-route-role="user" asp-route-section="bicykle">@T("Späť na bicykle")</a></div>
+    </section>
+</div>

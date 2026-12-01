@@ -1,0 +1,32 @@
+@model Prenajom
+@{
+    ViewData["Title"] = T("Platba kartou");
+}
+<div class="intro"><h1>@T("Platba kartou")</h1></div>
+<div class="checkout-grid">
+    <section class="panel content-panel record-card">
+        <h2>@(string.IsNullOrWhiteSpace(Model.Bicykel.Model) ? T("Bicykel č. {0}", Model.Bicykel.CisloBicykla) : Model.Bicykel.Model)</h2>
+        <dl class="preview-facts">
+            <div><dt>@T("Dĺžka prenájmu")</dt><dd>@T("Ročný prenájom")</dd></div>
+            <div><dt>@T("Začiatok prenájmu")</dt><dd>@Model.DatumOd.ToString("d")</dd></div>
+            <div><dt>@T("Dátum vrátenia")</dt><dd>@(Model.DatumDo?.ToString("d"))</dd></div>
+            <div><dt>@T("Celková cena")</dt><dd>@PrototypeOperations.Money(Model.CelkovaCena ?? Model.Bicykel.CenaRocne)</dd></div>
+        </dl>
+        <a class="preview-action" asp-route="my-rentals">@T("Moje prenájmy")</a>
+    </section>
+    <section class="panel content-panel record-card">
+        <h2>@T("Údaje o karte")</h2>
+        <form class="preview-form" data-card-checkout>
+            <div data-payment-element>
+                <label for="card-number">@T("Číslo karty")</label>
+                <input id="card-number" placeholder="1234 1234 1234 1234" disabled>
+                <label for="card-expiry">@T("Platnosť karty")</label>
+                <input id="card-expiry" placeholder="MM / YY" disabled>
+                <label for="card-cvc">CVC</label>
+                <input id="card-cvc" placeholder="123" disabled>
+            </div>
+            <p data-payment-message role="status">@T("Ukážka platby · Platobné údaje sa nezadávajú.")</p>
+            <button type="submit" disabled>@T("Potvrdiť prenájom")</button>
+        </form>
+    </section>
+</div>
