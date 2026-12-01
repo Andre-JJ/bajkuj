@@ -1,32 +1,65 @@
 @model Prenajom
 @{
     ViewData["Title"] = T("Platba kartou");
+    var bike = Model.Bicykel;
+    var bikeName = string.IsNullOrWhiteSpace(bike.Model) ? T("Bicykel č. {0}", bike.CisloBicykla) : bike.Model;
+    var price = PrototypeOperations.Money(Model.CelkovaCena ?? bike.CenaRocne);
 }
 <div class="intro"><h1>@T("Platba kartou")</h1></div>
 <div class="checkout-grid">
-    <section class="panel content-panel record-card">
-        <h2>@(string.IsNullOrWhiteSpace(Model.Bicykel.Model) ? T("Bicykel č. {0}", Model.Bicykel.CisloBicykla) : Model.Bicykel.Model)</h2>
+    <section class="panel content-panel record-card checkout-summary" aria-labelledby="rental-summary-heading">
+        <h2 id="rental-summary-heading">@T("Súhrn prenájmu")</h2>
+        <div class="checkout-bike">
+            <span class="icon icon-bike" aria-hidden="true"></span>
+            <div>
+                <strong>@bikeName</strong>
+                <p class="quiet">@T("Ročný prenájom")</p>
+            </div>
+        </div>
         <dl class="preview-facts">
-            <div><dt>@T("Dĺžka prenájmu")</dt><dd>@T("Ročný prenájom")</dd></div>
             <div><dt>@T("Začiatok prenájmu")</dt><dd>@Model.DatumOd.ToString("d")</dd></div>
             <div><dt>@T("Dátum vrátenia")</dt><dd>@(Model.DatumDo?.ToString("d"))</dd></div>
-            <div><dt>@T("Celková cena")</dt><dd>@PrototypeOperations.Money(Model.CelkovaCena ?? Model.Bicykel.CenaRocne)</dd></div>
+            <div class="checkout-total"><dt>@T("Celková cena")</dt><dd>@price</dd></div>
         </dl>
-        <a class="preview-action" asp-route="my-rentals">@T("Moje prenájmy")</a>
+        <div class="preview-links">
+            <a asp-route="rent-bike" asp-route-id="@Model.BicykelId"
+               asp-route-startDate="@Model.DatumOd.ToString("yyyy-MM-dd")">@T("Upraviť dátum prenájmu")</a>
+            <a asp-route="my-rentals">@T("Moje prenájmy")</a>
+        </div>
     </section>
-    <section class="panel content-panel record-card">
-        <h2>@T("Údaje o karte")</h2>
-        <form class="preview-form" data-card-checkout>
-            <div data-payment-element>
-                <label for="card-number">@T("Číslo karty")</label>
-                <input id="card-number" placeholder="1234 1234 1234 1234" disabled>
-                <label for="card-expiry">@T("Platnosť karty")</label>
-                <input id="card-expiry" placeholder="MM / YY" disabled>
-                <label for="card-cvc">CVC</label>
-                <input id="card-cvc" placeholder="123" disabled>
+    <section class="panel content-panel record-card checkout-payment" aria-labelledby="checkout-card-heading">
+        <div class="record-heading">
+            <h2 id="checkout-card-heading">@T("Údaje o karte")</h2>
+            <span class="icon icon-card" aria-hidden="true"></span>
+        </div>
+        <form class="preview-form" id="card-checkout" autocomplete="off" aria-describedby="checkout-note"
+              data-test-error="@T("Použite ukážkové údaje karty.")">
+            <div class="checkout-note" id="checkout-note">
+                <p>@T("Na vyskúšanie platby použite ukážkové údaje karty.")</p>
+                <button type="button" class="inventory-cancel-button" data-fill-test-card hidden>@T("Vyplniť ukážkové údaje")</button>
             </div>
-            <p data-payment-message role="status">@T("Ukážka platby · Platobné údaje sa nezadávajú.")</p>
-            <button type="submit" disabled>@T("Potvrdiť prenájom")</button>
+            <div class="checkout-card-fields">
+                <div class="checkout-card-number">
+                    <label for="card-number">@T("Číslo karty")</label>
+                    <input id="card-number" type="text" inputmode="numeric" placeholder="0000 0000 0000 0000"
+                           data-test-value="4242 4242 4242 4242" required>
+                </div>
+                <div>
+                    <label for="card-expiry">@T("Platnosť karty")</label>
+                    <input id="card-expiry" type="text" inputmode="numeric" placeholder="MM/YY"
+                           data-test-value="12/30" required>
+                </div>
+                <div>
+                    <label for="card-cvc">CVC</label>
+                    <input id="card-cvc" type="text" inputmode="numeric" placeholder="000"
+                           data-test-value="123" required>
+                </div>
+            </div>
+            <div class="checkout-submit">
+                <button type="submit" disabled>@T("Vyskúšať platbu")</button>
+                <p class="checkout-status" data-payment-message role="status"
+                   data-success="@T("Testovacia platba prebehla. Išlo o simuláciu.")"></p>
+            </div>
         </form>
     </section>
 </div>

@@ -1,0 +1,33 @@
+@{
+    Layout = "/Views/Shared/_PrototypeLayout.cshtml";
+    var role = User.IsInRole(Bajkuj.Data.Seed.RoleSeeder.Roles.Admin) ? "admin" : "user";
+    ViewData["PrototypeRole"] = role;
+    ViewData["PrototypeSection"] = "nastavenia";
+}
+
+<div class="intro">
+    <div class="preview-links">
+        <a asp-area="" asp-route="prototype" asp-route-role="@role" asp-route-section="nastavenia">
+            <span aria-hidden="true">←</span> @T("Späť na nastavenia")
+        </a>
+    </div>
+    <h1>@T("Nastavenia účtu")</h1>
+</div>
+<div class="account-settings">
+    <nav class="panel content-panel account-settings-nav" aria-label="@T("Nastavenia účtu")">
+        <partial name="_ManageNav" />
+    </nav>
+    <section class="panel content-panel account-settings-editor">
+        @RenderBody()
+    </section>
+</div>
+
+@section BaseStyles {
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css">
+}
+
+@section Scripts {
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+}

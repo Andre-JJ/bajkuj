@@ -73,6 +73,61 @@ if (preferencesForm) {
 }
 updateNotifications();
 
+const cardCheckout = document.getElementById("card-checkout");
+if (cardCheckout) {
+    const fields = [...cardCheckout.querySelectorAll("[data-test-value]")];
+    const fillButton = cardCheckout.querySelector("[data-fill-test-card]");
+    const message = cardCheckout.querySelector("[data-payment-message]");
+    const digitsOnly = (value) => value.replace(/[^0-9]/g, "");
+    const formatters = {
+        "card-number": (digits) => digits.slice(0, 16).replace(/(\d{4})(?=\d)/g, "$1 "),
+        "card-expiry": (digits, keepSlash) => {
+            const month = digits.slice(0, 2);
+            return digits.length > 2 || (digits.length === 2 && keepSlash)
+                ? month + "/" + digits.slice(2, 4)
+                : month;
+        },
+        "card-cvc": (digits) => digits.slice(0, 3)
+    };
+
+    fields.forEach((field) => {
+        field.addEventListener("input", (event) => {
+            const rawValue = field.value;
+            const format = formatters[field.id];
+            const keepSlash = !event.inputType?.startsWith("delete") || rawValue.includes("/");
+            const formatted = format(digitsOnly(rawValue), keepSlash);
+            if (formatted !== rawValue) {
+                const digitsBeforeCaret = digitsOnly(rawValue.slice(0, field.selectionStart));
+                const caret = format(digitsBeforeCaret, keepSlash).length;
+                field.value = formatted;
+                field.setSelectionRange(caret, caret);
+            }
+            field.setCustomValidity("");
+            message.textContent = "";
+        });
+    });
+    fillButton.addEventListener("click", () => {
+        fields.forEach((field) => {
+            field.value = field.dataset.testValue;
+            field.setCustomValidity("");
+        });
+        message.textContent = "";
+    });
+    cardCheckout.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const invalidField = fields.find((field) => field.value !== field.dataset.testValue);
+        if (invalidField) {
+            invalidField.setCustomValidity(cardCheckout.dataset.testError);
+            invalidField.reportValidity();
+            return;
+        }
+        cardCheckout.reset();
+        message.textContent = message.dataset.success;
+    });
+    fillButton.hidden = false;
+    cardCheckout.querySelector('button[type="submit"]').disabled = false;
+}
+
 const addAdminForm = document.getElementById("add-admin-form");
 if (addAdminForm) {
     const dialog = document.getElementById("add-admin-dialog");

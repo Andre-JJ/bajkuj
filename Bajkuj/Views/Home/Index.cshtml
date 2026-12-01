@@ -6,9 +6,6 @@
     var userHome = Url.RouteUrl("prototype", new { role = "user", section = "index" });
     var isSignedIn = User.Identity?.IsAuthenticated == true;
     var available = Model.Where(PrototypeController.IsAvailable).ToList();
-    var bikeTypes = available.GroupBy(bike => bike.Typ).OrderBy(type => T(type.Key));
-    string BikeName(Bicykel bike) => string.IsNullOrWhiteSpace(bike.Model)
-        ? T("Bicykel č. {0}", bike.CisloBicykla) : bike.Model;
     var questions = new (string Question, string Answer)[]
     {
         ("Na ako dlho si môžem prenajať bicykel?", "Prenájom je na jeden rok. Pri každom dostupnom bicykli uvidíte ročnú cenu."),
@@ -30,8 +27,6 @@
     <link rel="stylesheet" href="~/prototype/landing.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/profile-menu.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/actions.css" asp-append-version="true">
-    <script src="~/prototype/bike-photos.js" asp-append-version="true" defer></script>
-    <script src="~/prototype/preview-forms.js" asp-append-version="true" defer></script>
 </head>
 <body class="landing">
     <a class="skip-link" href="#content">@T("Preskočiť na obsah")</a>
@@ -80,48 +75,21 @@
                 }
                 @if (available.Count > 0)
                 {
-                    <div class="landing-rental-grid">
-                        <section class="landing-rental-panel" aria-labelledby="stock-heading">
-                            <h3 id="stock-heading">@T("Vyberte model")</h3>
-                            <ul class="landing-stock-models" aria-labelledby="stock-heading">
-                                @foreach (var bike in available)
-                                {
-                                    <li class="landing-stock-model">
-                                        <span class="icon icon-bike" aria-hidden="true"></span>
-                                        <span class="landing-stock-model-details">
-                                            <strong>@BikeName(bike)</strong>
-                                            @if (!string.IsNullOrWhiteSpace(bike.Typ))
-                                            {
-                                                <span>@T(bike.Typ)</span>
-                                            }
-                                        </span>
-                                        <span>@PrototypeOperations.Money(bike.CenaRocne)</span>
-                                    </li>
-                                }
-                            </ul>
-                        </section>
-                        <section class="landing-rental-panel" aria-label="@T("Prenajať bicykel")">
-                            <form class="landing-rental-form" asp-route="start-rental" method="get"
-                                  aria-describedby="@(isSignedIn ? null : "rental-account-note")">
-                                <label for="landing-bike">@T("Vyberte si bicykel")</label>
-                                <select id="landing-bike" name="bikeId" required>
-                                    @foreach (var type in bikeTypes)
-                                    {
-                                        <optgroup label="@(string.IsNullOrWhiteSpace(type.Key) ? T("Bicykle") : T(type.Key))">
-                                            @foreach (var bike in type)
-                                            {
-                                                <option value="@bike.Id">@BikeName(bike) · @PrototypeOperations.Money(bike.CenaRocne) / @T("rok")</option>
-                                            }
-                                        </optgroup>
-                                    }
-                                </select>
-                                <button class="landing-button" type="submit">@T("Prenajať bicykel") <span aria-hidden="true">→</span></button>
-                                @if (!isSignedIn)
-                                {
-                                    <p id="rental-account-note" class="landing-account-note">@T("Na prenájom bicykla potrebujete účet.")</p>
-                                }
-                            </form>
-                        </section>
+                    var bike = available[0];
+                    <div class="landing-rental">
+                        <img class="landing-rental-photo" src="~/prototype/bikes/city-rental-bike.png"
+                             asp-append-version="true" loading="lazy" decoding="async" width="1707" height="1740"
+                             alt="@T("Čierny mestský bicykel so žltými ráfikmi a predným nosičom")">
+                        <form class="landing-rental-form" asp-route="start-rental" method="get"
+                              aria-describedby="@(isSignedIn ? null : "rental-account-note")">
+                            <h3>@T("Prenájom mestského bicykla")</h3>
+                            <input type="hidden" name="bikeId" value="@bike.Id">
+                            <button class="landing-button" type="submit">@T("Prenajať bicykel") <span aria-hidden="true">→</span></button>
+                            @if (!isSignedIn)
+                            {
+                                <p id="rental-account-note" class="landing-account-note">@T("Na prenájom bicykla potrebujete účet.")</p>
+                            }
+                        </form>
                     </div>
                 }
                 else
@@ -133,7 +101,7 @@
         <section class="landing-section" id="ako-to-funguje" aria-labelledby="how-heading">
             <h2 id="how-heading">@T("Ako to funguje")</h2>
             <div class="landing-steps">
-                <article><h3>@T("Vyberte si bicykel")</h3><p>@T("Porovnajte dostupné bicykle a ich ročné ceny.")</p></article>
+                <article><h3>@T("Začnite prenájom")</h3><p>@T("Kliknite na Prenajať bicykel a pozrite si termín a ročnú cenu.")</p></article>
                 <article><h3>@T("Prihláste sa alebo sa zaregistrujte")</h3><p>@T("Vo svojom účte si môžete pozrieť a spravovať prenájmy.")</p></article>
                 <article><h3>@T("Potvrďte prenájom")</h3><p>@T("Pred potvrdením si skontrolujte model, dĺžku prenájmu a celkovú cenu.")</p></article>
             </div>
@@ -160,6 +128,5 @@
             <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@userHome">@T("Už máte účet? Prihláste sa")</a>
         }
     </footer>
-    <partial name="_BikePhotoDialog" />
 </body>
 </html>
