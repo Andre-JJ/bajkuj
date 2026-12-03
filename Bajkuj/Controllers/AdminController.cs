@@ -27,6 +27,20 @@ public class AdminController(ApplicationDbContext db) : Controller
             return View("~/Views/Shared/_PrototypeBicykle.cshtml", bikes);
         }
 
+        if (section == "index")
+        {
+            ViewData["TotalBikes"] = await db.Bicykle.CountAsync(cancellationToken);
+            ViewData["AvailableBikes"] = await db.Bicykle
+                .CountAsync(bike => bike.Stav == "VOLNI", cancellationToken);
+            ViewData["RentedBikes"] = await db.Prenajmy
+                .Where(rental => rental.Stav == "PRENAJATY")
+                .Select(rental => rental.BicykelId)
+                .Distinct()
+                .CountAsync(cancellationToken);
+            ViewData["PendingApprovals"] = await db.Prenajmy
+                .CountAsync(rental => rental.Stav == "CAKA", cancellationToken);
+        }
+
         return View($"~/Views/Admin/{section}.cshtml");
     }
 }
