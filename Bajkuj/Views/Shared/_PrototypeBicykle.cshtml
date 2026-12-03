@@ -36,7 +36,7 @@
 <ul class="bike-grid" id="bike-grid">
     @foreach (var bicykel in Model)
     {
-        var availability = PrototypeController.IsAvailable(bicykel) ? "dostupny" : bicykel.Stav.ToLowerInvariant();
+        var availability = Bicykel.IsAvailable(bicykel) ? "dostupny" : bicykel.Stav.ToLowerInvariant();
         var bikeName = string.IsNullOrWhiteSpace(bicykel.Model)
             ? T("Bicykel č. {0}", bicykel.CisloBicykla) : bicykel.Model;
         var status = availability switch
