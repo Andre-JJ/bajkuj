@@ -31,4 +31,10 @@
         </None>
     </ItemGroup>
 
+    <ItemGroup>
+        <None Update="Data\Seed\bikes_seed.example.csv">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+    </ItemGroup>
+
 </Project>

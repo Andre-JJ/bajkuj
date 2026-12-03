@@ -13,7 +13,7 @@ public class BikeSeeder
         var dir = Path.Combine(AppContext.BaseDirectory, "Data", "Seed");
         var path = Path.Combine(dir, "bikes_seed.csv");
         if (!File.Exists(path))
-            path = Path.Combine(dir, "bikes_seed.sample.csv");
+            path = Path.Combine(dir, "bikes_seed.example.csv");
         
         var now = DateTime.UtcNow;
         
