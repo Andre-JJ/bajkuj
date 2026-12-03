@@ -9,6 +9,7 @@
     var ended = contracts.Where(contract => contract.Status == "Ukončená")
         .OrderByDescending(contract => contract.End).Take(1);
     var role = isAdmin ? "admin" : "user";
+    var route = isAdmin ? "Admin" : "User";
 }
 <details class="notification" data-notification-menu data-role="@role">
     <summary aria-label="@T("Oznámenia")"><span class="icon icon-bell" aria-hidden="true"></span><span class="notification-dot" aria-hidden="true"></span></summary>
@@ -20,7 +21,7 @@
                 <li data-notification="renewal" data-days-until-end="@(contract.End.DayNumber - today.DayNumber)">
                     <strong>@T(isAdmin ? "Blíži sa koniec prenájmu" : "Chcete predĺžiť prenájom?")</strong>
                     <p>@contract.Bicycle · @T("koniec {0}", contract.End.ToString("d"))</p>
-                    <a asp-area="" asp-route="prototype" asp-route-role="@role" asp-route-section="zmluvy" asp-fragment="@contract.Number">@T("Otvoriť zmluvu")</a>
+                    <a asp-area="" asp-route="@route" asp-route-role="@role" asp-route-section="zmluvy" asp-fragment="@contract.Number">@T("Otvoriť zmluvu")</a>
                 </li>
             }
             @foreach (var contract in ended)
@@ -28,11 +29,11 @@
                 <li data-notification="ended">
                     <strong>@T("Prenájom sa skončil")</strong>
                     <p>@contract.Bicycle · @T("skončil {0}", contract.End.ToString("d"))</p>
-                    <a asp-area="" asp-route="prototype" asp-route-role="@role" asp-route-section="zmluvy" asp-fragment="@contract.Number">@T("Otvoriť zmluvu")</a>
+                    <a asp-area="" asp-route="@route" asp-route-role="@role" asp-route-section="zmluvy" asp-fragment="@contract.Number">@T("Otvoriť zmluvu")</a>
                 </li>
             }
         </ul>
         <p class="quiet" data-notification-empty hidden>@T("Nemáte žiadne oznámenia.")</p>
-        <a asp-area="" asp-route="prototype" asp-route-role="@role" asp-route-section="nastavenia">@T("Nastavenia oznámení")</a>
+        <a asp-area="" asp-route="@route" asp-route-role="@role" asp-route-section="nastavenia">@T("Nastavenia oznámení")</a>
     </section>
 </details>

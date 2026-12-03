@@ -5,10 +5,13 @@
     var showProfile = User.Identity?.IsAuthenticated == true;
     var navigation = isAdminPreview ? PrototypeNavigation.Admin : PrototypeNavigation.User;
     var currentPath = Context.Request.PathBase.Add(Context.Request.Path);
+
+    var roleRoute = isAdminPreview ? "Admin" : "User";
+
     var userSection = PrototypeNavigation.User.Any(item => item.Section == section) ? section : "index";
-    var adminPreviewUrl = section != "index"
-        ? Url.RouteUrl("prototype", new { area = "", role = "admin", section })
-        : Url.RouteUrl("prototype", new { area = "", role = "admin", section = "index" });
+    var adminSection = PrototypeNavigation.Admin.Any(item => item.Section == section) ? section : "index";
+    var adminPreviewUrl = Url.RouteUrl("Admin", new { area = "", section = adminSection });
+    var userPreviewUrl = Url.RouteUrl("User", new { area = "", section = userSection });
 }
 <!doctype html>
 <html lang="@Language">
@@ -36,7 +39,7 @@
                 <ul class="menu">
                     @foreach (var item in navigation.Where(item => item.ShowInMenu && item.Section != "nastavenia"))
                     {
-                        var href = Url.RouteUrl("prototype", new { area = "", role, section = item.Section });
+                        var href = Url.RouteUrl(roleRoute, new { area = "", section = item.Section });
                         <li>
                             <a href="@href" aria-current="@(item.Section == section ? "page" : null)" aria-label="@T(item.Label)">
                                 <span class="icon icon-@item.Icon" aria-hidden="true"></span><span>@T(item.Label)</span>
@@ -76,7 +79,7 @@
                                 <div class="role-options">
                                     <a href="@(isAdminPreview ? currentPath.Value : adminPreviewUrl)"
                                        aria-current="@(isAdminPreview ? "page" : null)">@T("Pohľad správcu")</a>
-                                    <a asp-area="" asp-route="prototype" asp-route-role="user" asp-route-section="@userSection"
+                                    <a href="@userPreviewUrl"
                                        aria-current="@(!isAdminPreview ? "page" : null)">@T("Pohľad používateľa")</a>
                                 </div>
                             </details>

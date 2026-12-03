@@ -15,5 +15,5 @@
     {
         <div class="report-row"><span>@T(group.Key)</span><meter aria-label="@T(group.Key)" min="0" max="@contracts.Count" value="@group.Count()"></meter><strong>@group.Count()</strong></div>
     }
-    <div class="preview-links"><a asp-route="prototype" asp-route-role="admin" asp-route-section="zmluvy">@T("Všetky zmluvy")</a><a asp-route="prototype" asp-route-role="admin" asp-route-section="platby">@T("Prehľad platieb")</a></div>
+    <div class="preview-links"><a asp-route="Admin" asp-route-role="admin" asp-route-section="zmluvy">@T("Všetky zmluvy")</a><a asp-route="Admin" asp-route-role="admin" asp-route-section="platby">@T("Prehľad platieb")</a></div>
 </section>

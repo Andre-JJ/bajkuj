@@ -24,14 +24,14 @@
   <section class="panel" aria-labelledby="activity-heading">
     <header>
       <span class="icon icon-history" aria-hidden="true"></span><h2 id="activity-heading">@T("Posledná aktivita")</h2>
-      <a class="all" asp-route="prototype" asp-route-role="admin" asp-route-section="aktivita">@T("Zobraziť všetko") <span class="icon icon-arrow" aria-hidden="true"></span></a>
+      <a class="all" asp-route="Admin" asp-route-role="admin" asp-route-section="aktivita">@T("Zobraziť všetko") <span class="icon icon-arrow" aria-hidden="true"></span></a>
     </header>
     <partial name="_PrototypeActivityList" model="PrototypeActivity.Recent.Take(5)" />
   </section>
   <section class="panel" aria-labelledby="contracts-heading">
     <header>
       <span class="icon icon-calendar" aria-hidden="true"></span><h2 id="contracts-heading">@T("Nadchádzajúce konce zmlúv")</h2>
-      <a class="all" asp-route="prototype" asp-route-role="admin" asp-route-section="zmluvy">@T("Zobraziť všetko") <span class="icon icon-arrow" aria-hidden="true"></span></a>
+      <a class="all" asp-route="Admin" asp-route-role="admin" asp-route-section="zmluvy">@T("Zobraziť všetko") <span class="icon icon-arrow" aria-hidden="true"></span></a>
     </header>
     <div class="table-wrap">
       <table aria-labelledby="contracts-heading">

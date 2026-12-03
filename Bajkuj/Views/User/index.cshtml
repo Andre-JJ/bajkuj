@@ -10,6 +10,6 @@
 </div>
 <div class="user-home">
     <a class="panel" asp-route="my-rentals"><strong>@T("Moje prenájmy")</strong>@T("Aktívne prenájmy: {0}", ViewData["ActiveRentals"] ?? 0)</a>
-    <a class="panel" asp-route="prototype" asp-route-role="user" asp-route-section="bicykle"><strong>@T("Prezrieť bicykle")</strong>@T("Modely a dostupnosť")</a>
-    <a class="panel" asp-route="prototype" asp-route-role="user" asp-route-section="komunikacia"><strong>@T("Kontaktovať tím")</strong>@T("Správy o prenájme")</a>
+    <a class="panel" asp-route="User" asp-route-role="user" asp-route-section="bicykle"><strong>@T("Prezrieť bicykle")</strong>@T("Modely a dostupnosť")</a>
+    <a class="panel" asp-route="User" asp-route-role="user" asp-route-section="komunikacia"><strong>@T("Kontaktovať tím")</strong>@T("Správy o prenájme")</a>
 </div>
