@@ -3,9 +3,10 @@
 @{
     Layout = null;
     ViewData["Title"] = T("Bajkuj v meste – prenájom bicyklov");
-    var userHome = Url.RouteUrl("prototype", new { role = "user", section = "index" });
+    var userHome = Url.RouteUrl("User", new { section = "index" });
+    var adminHome = Url.RouteUrl("Admin", new { section = "index" });
     var isSignedIn = User.Identity?.IsAuthenticated == true;
-    var available = Model.Where(PrototypeController.IsAvailable).ToList();
+    var available = Model.Where(Bicykel.IsAvailable).ToList();
     var questions = new (string Question, string Answer)[]
     {
         ("Na ako dlho si môžem prenajať bicykel?", "Prenájom je na jeden rok. Pri každom dostupnom bicykli uvidíte ročnú cenu."),
@@ -44,6 +45,11 @@
             <a href="#caste-otazky">@T("Časté otázky")</a>
             @if (isSignedIn)
             {
+                @if (User.IsInRole("Admin"))
+                {
+                    <a class="landing-button" href="@adminHome">@T("Admin")</a>
+                }
+                
                 <a class="landing-button" href="@userHome">@T("Domov")</a>
                 <partial name="_ProfileMenu" model="@("user")" />
             }

@@ -1,5 +1,4 @@
 using Bajkuj.Data;
-using Bajkuj.Data.Seed;
 using Bajkuj.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -9,39 +8,26 @@ using Microsoft.EntityFrameworkCore;
 namespace Bajkuj.Controllers;
 
 [Authorize]
-public class PrototypeController(ApplicationDbContext db, UserManager<ApplicationUser> users) : Controller
+public class UserController(ApplicationDbContext db, UserManager<ApplicationUser> users) : Controller
 {
-    internal static bool IsAvailable(Bicykel bike) =>
-        bike.Stav.Equals("VOLNI", StringComparison.OrdinalIgnoreCase) ||
-        bike.Stav.Equals("dostupny", StringComparison.OrdinalIgnoreCase);
-
-    [HttpGet("/prototype/{role}/{section}", Name = "prototype")]
-    public async Task<IActionResult> Preview(string role, string section, CancellationToken cancellationToken)
+    [HttpGet("/user/{section}", Name = "User")]
+    public async Task<IActionResult> Preview(string section, CancellationToken cancellationToken)
     {
-        var navigation = role switch
-        {
-            "admin" => PrototypeNavigation.Admin,
-            "user" => PrototypeNavigation.User,
-            _ => null
-        };
-
-        if (navigation is null || !navigation.Any(item => item.Section == section))
+        if (!PrototypeNavigation.User.Any(item => item.Section == section))
             return NotFound();
 
-        if (role == "admin" && !User.IsInRole(RoleSeeder.Roles.Admin))
-            return Forbid();
-
-        ViewData["PrototypeRole"] = role;
+        ViewData["PrototypeRole"] = "user";
         ViewData["PrototypeSection"] = section;
 
         if (section == "bicykle")
         {
-            var bikes = await db.Bicykle.AsNoTracking().OrderBy(bike => bike.CisloBicykla)
+            var bikes = await db.Bicykle.AsNoTracking()
+                .OrderBy(bike => bike.CisloBicykla)
                 .ToListAsync(cancellationToken);
             return View("~/Views/Shared/_PrototypeBicykle.cshtml", bikes);
         }
 
-        if (role == "user" && section == "index")
+        if (section == "index")
         {
             var userId = users.GetUserId(User);
             var today = DateTime.Today;
@@ -50,8 +36,7 @@ public class PrototypeController(ApplicationDbContext db, UserManager<Applicatio
                 (rental.DatumDo == null || rental.DatumDo > today), cancellationToken);
         }
 
-        var folder = role == "admin" ? "Admin" : "User";
-        return View($"~/Views/{folder}/{section}.cshtml");
+        return View($"~/Views/User/{section}.cshtml");
     }
 
     [HttpGet("/bicykle/{id:int}/prenajat", Name = "rent-bike")]
@@ -72,8 +57,10 @@ public class PrototypeController(ApplicationDbContext db, UserManager<Applicatio
         if (userId is null)
             return Forbid();
 
-        var rentals = await db.Prenajmy.AsNoTracking().Where(rental => rental.UserId == userId)
-            .Include(rental => rental.Bicykel).OrderByDescending(rental => rental.DatumOd)
+        var rentals = await db.Prenajmy.AsNoTracking()
+            .Where(rental => rental.UserId == userId)
+            .Include(rental => rental.Bicykel)
+            .OrderByDescending(rental => rental.DatumOd)
             .ToListAsync(cancellationToken);
 
         ViewData["PrototypeRole"] = "user";
@@ -89,14 +76,14 @@ public class PrototypeController(ApplicationDbContext db, UserManager<Applicatio
         if (!ModelState.IsValid || start < today || start.Year >= DateTime.MaxValue.Year)
             return BadRequest();
 
-        var bike = await db.Bicykle.AsNoTracking().SingleOrDefaultAsync(bike => bike.Id == id, cancellationToken);
+        var bike = await db.Bicykle.AsNoTracking().SingleOrDefaultAsync(b => b.Id == id, cancellationToken);
         if (bike is null)
             return NotFound();
 
-        if (!IsAvailable(bike))
+        if (bike.Stav != "VOLNI")
         {
             TempData["RentalNotice"] = "Tento bicykel už nie je dostupný.";
-            return RedirectToRoute("prototype", new { role = "user", section = "bicykle" });
+            return RedirectToRoute("prototype-user", new { section = "bicykle" });
         }
 
         ViewData["PrototypeRole"] = "user";
