@@ -1,15 +1,14 @@
 @model IReadOnlyList<PrototypeActivity>
+@using Bajkuj.Controllers
 
 @{
     Layout = "_PrototypeLayout";
     ViewData["PrototypeRole"] = "admin";
     ViewData["PrototypeSection"] = "index";
     ViewData["Title"] = T("Domov") + " – Bajkuj v meste";
-    var today = PrototypeContract.Today;
-    var upcomingContracts = PrototypeContract.CreateMockContracts()
-        .Where(contract => contract.Status == "Aktívna" && contract.End >= today)
-        .OrderBy(contract => contract.End)
-        .Take(5);
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    var upcomingContracts = ViewData["UpcomingContracts"] as IReadOnlyList<UpcomingContractViewModel>
+        ?? Array.Empty<UpcomingContractViewModel>();
 }
 
 <div class="intro">
@@ -41,7 +40,7 @@
         <tbody>
           @foreach (var contract in upcomingContracts)
           {
-            var days = contract.End.DayNumber - today.DayNumber;
+            var days = contract.ExpirationDate.DayNumber - today.DayNumber;
             var remaining = days switch
             {
                 0 => T("dnes"),
@@ -51,7 +50,7 @@
             };
             <tr>
               <td>@contract.Tenant</td><td>@contract.Bicycle</td>
-              <td><time datetime="@contract.End.ToString("yyyy-MM-dd")">@contract.End.ToString("d")</time></td>
+              <td><time datetime="@contract.ExpirationDate.ToString("yyyy-MM-dd")">@contract.ExpirationDate.ToString("d")</time></td>
               <td><span class="days">@remaining</span></td>
             </tr>
           }

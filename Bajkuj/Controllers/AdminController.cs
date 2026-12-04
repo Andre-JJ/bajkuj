@@ -29,6 +29,7 @@ public class AdminController(ApplicationDbContext db) : Controller
 
         if (section == "index")
         {
+            ViewData["UpcomingContracts"] = await GetUpcomingContractsAsync(cancellationToken);
             ViewData["TotalBikes"] = await db.Bicykle.CountAsync(cancellationToken);
             ViewData["AvailableBikes"] = await db.Bicykle
                 .CountAsync(bike => bike.Stav == "VOLNI", cancellationToken);
@@ -50,7 +51,60 @@ public class AdminController(ApplicationDbContext db) : Controller
             return View("~/Views/Admin/aktivita.cshtml", activities);
         }
 
+        if (section == "zmluvy")
+        {
+            var contracts = await db.Zmluvy.AsNoTracking()
+                .Include(contract => contract.Prenajom).ThenInclude(rental => rental.User)
+                .Include(contract => contract.Prenajom).ThenInclude(rental => rental.Bicykel)
+                .Include(contract => contract.Prenajom).ThenInclude(rental => rental.Platby)
+                .OrderByDescending(contract => contract.DatumPodpisu)
+                .ToListAsync(cancellationToken);
+            return View("~/Views/Admin/zmluvy.cshtml", contracts);
+        }
+
         return View($"~/Views/Admin/{section}.cshtml");
+    }
+
+    private async Task<IReadOnlyList<UpcomingContractViewModel>> GetUpcomingContractsAsync(
+        CancellationToken cancellationToken)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var oldestSigningDate = DateTime.Today.AddYears(-1);
+        var candidates = await db.Zmluvy.AsNoTracking()
+            .Where(contract => contract.DatumPodpisu.HasValue && contract.DatumPodpisu.Value >= oldestSigningDate)
+            .Select(contract => new
+            {
+                contract.Id,
+                contract.CisloZmluvy,
+                SigningDate = contract.DatumPodpisu!.Value,
+                FirstName = contract.Prenajom.User.Meno,
+                LastName = contract.Prenajom.User.Priezvisko,
+                contract.Prenajom.User.Email,
+                contract.Prenajom.Bicykel.Model,
+                contract.Prenajom.Bicykel.CisloBicykla
+            })
+            .ToListAsync(cancellationToken);
+
+        return candidates
+            .Select(contract => new UpcomingContractViewModel(
+                string.IsNullOrWhiteSpace(contract.CisloZmluvy)
+                    ? $"Zmluva #{contract.Id}"
+                    : contract.CisloZmluvy,
+                FormatTenantName(contract.FirstName, contract.LastName, contract.Email),
+                string.IsNullOrWhiteSpace(contract.Model)
+                    ? $"#{contract.CisloBicykla}"
+                    : $"{contract.Model} · #{contract.CisloBicykla}",
+                DateOnly.FromDateTime(contract.SigningDate.AddYears(1))))
+            .Where(contract => contract.ExpirationDate >= today)
+            .OrderBy(contract => contract.ExpirationDate)
+            .Take(5)
+            .ToList();
+    }
+
+    private static string FormatTenantName(string firstName, string lastName, string? email)
+    {
+        var fullName = $"{firstName} {lastName}".Trim();
+        return string.IsNullOrWhiteSpace(fullName) ? email ?? "—" : fullName;
     }
 
     private async Task<IReadOnlyList<PrototypeActivity>> GetActivitiesAsync(int? perSourceLimit,
@@ -186,3 +240,5 @@ public class AdminController(ApplicationDbContext db) : Controller
         return days == 1 ? "pred 1 dňom" : $"pred {days} dňami";
     }
 }
+
+public record UpcomingContractViewModel(string ContractNumber, string Tenant, string Bicycle, DateOnly ExpirationDate);

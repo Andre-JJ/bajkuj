@@ -1,31 +1,40 @@
-@model PrototypeContract
+@model Zmluva
 @{
-    var payments = PrototypeOperations.Payments.Where(payment => payment.Contract == Model.Number).ToList();
+    var number = string.IsNullOrWhiteSpace(Model.CisloZmluvy) ? $"Zmluva #{Model.Id}" : Model.CisloZmluvy;
+    var rental = Model.Prenajom;
+    var tenant = $"{rental.User.Meno} {rental.User.Priezvisko}".Trim();
+    var bicycle = string.IsNullOrWhiteSpace(rental.Bicykel.Model)
+        ? $"#{rental.Bicykel.CisloBicykla}"
+        : $"{rental.Bicykel.Model} · #{rental.Bicykel.CisloBicykla}";
+    var payments = rental.Platby.OrderByDescending(payment => payment.DatumPlatby).ToList();
+    var expiration = Model.DatumPodpisu?.AddYears(1);
 }
 <article class="agreement">
-    <p class="quiet">@T("Vzorový dokument")</p>
-    <h2>@T("Zmluva o prenájme bicykla č. {0}", Model.Number)</h2>
+    <p class="quiet">@T(string.IsNullOrWhiteSpace(Model.DokumentUrl) ? "Zmluva v databáze" : "Dokument zmluvy")</p>
+    <h2>@T("Zmluva o prenájme bicykla č. {0}", number)</h2>
     <dl class="preview-facts">
         <div><dt>@T("Prenajímateľ")</dt><dd>Bajkuj v meste</dd></div>
-        <div><dt>@T("Nájomca")</dt><dd>@Model.Tenant</dd></div>
-        <div><dt>@T("Predmet prenájmu")</dt><dd>@T("Bicykel") @Model.Bicycle</dd></div>
-        <div><dt>@T("Doba prenájmu")</dt><dd>@Model.Start.ToString("d") – @Model.End.ToString("d")</dd></div>
-        <div><dt>@T("Stav zmluvy")</dt><dd>@T(Model.Status)</dd></div>
+        <div><dt>@T("Nájomca")</dt><dd>@tenant</dd></div>
+        <div><dt>@T("Predmet prenájmu")</dt><dd>@T("Bicykel") @bicycle</dd></div>
+        <div><dt>@T("Doba prenájmu")</dt><dd>@rental.DatumOd.ToString("d") – @(rental.DatumDo?.ToString("d") ?? "—")</dd></div>
+        <div><dt>@T("Dátum podpisu")</dt><dd>@(Model.DatumPodpisu?.ToString("d") ?? "—")</dd></div>
+        <div><dt>@T("Koniec zmluvy")</dt><dd>@(expiration?.ToString("d") ?? "—")</dd></div>
+        <div><dt>@T("Stav zmluvy")</dt><dd>@T(Model.Stav ?? "—")</dd></div>
     </dl>
     <h3>@T("Úhrada za prenájom")</h3>
     @if (payments.Count > 0)
     {
-        <p>@T("Suma podľa ukážkového rozpisu platieb je") <strong>@PrototypeOperations.Money(payments.Sum(payment => payment.Amount))</strong>.</p>
+        <p>@T("Evidovaná suma platieb je") <strong>@PrototypeOperations.Money(payments.Sum(payment => payment.Suma))</strong>.</p>
         <ul>
             @foreach (var payment in payments)
             {
-                <li>@payment.Reference · @PrototypeOperations.Money(payment.Amount) · @T(payment.Status)</li>
+                <li>@(payment.DatumPlatby?.ToString("d") ?? "—") · @PrototypeOperations.Money(payment.Suma) · @T(payment.Stav ?? "—")</li>
             }
         </ul>
     }
     else
     {
-        <p>@T("Výška nájomného a splatnosť sa dohodnú pred prevzatím bicykla.")</p>
+        <p>@T("K zmluve zatiaľ nie sú evidované platby.")</p>
     }
     <h3>@T("Prevzatie a vrátenie")</h3>
     <p>@T("Pri prevzatí obe strany zaznamenajú stav bicykla a príslušenstva. Nájomca vráti bicykel na dohodnutom výdajnom mieste do konca prenájmu a nahlási zistené poškodenia.")</p>
