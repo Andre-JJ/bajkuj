@@ -132,7 +132,6 @@ const addAdminForm = document.getElementById("add-admin-form");
 if (addAdminForm) {
     const dialog = document.getElementById("add-admin-dialog");
     const openButton = document.getElementById("open-add-admin");
-    const status = document.getElementById("add-admin-status");
     const password = document.getElementById("new-admin-password");
     const confirmPassword = document.getElementById("new-admin-confirm-password");
 
@@ -140,10 +139,7 @@ if (addAdminForm) {
         confirmPassword.setCustomValidity("");
     }
 
-    openButton.addEventListener("click", () => {
-        status.textContent = "";
-        dialog.showModal();
-    });
+    openButton.addEventListener("click", () => dialog.showModal());
     document.getElementById("cancel-add-admin").addEventListener("click", () => dialog.close());
     dialog.addEventListener("close", () => {
         addAdminForm.reset();
@@ -152,14 +148,11 @@ if (addAdminForm) {
     password.addEventListener("input", clearPasswordMismatch);
     confirmPassword.addEventListener("input", clearPasswordMismatch);
     addAdminForm.addEventListener("submit", (event) => {
-        event.preventDefault();
         if (password.value !== confirmPassword.value) {
+            event.preventDefault();
             confirmPassword.setCustomValidity(confirmPassword.dataset.mismatchMessage);
             confirmPassword.reportValidity();
-            return;
         }
-        dialog.close();
-        status.textContent = status.dataset.previewComplete;
     });
     openButton.hidden = false;
 }

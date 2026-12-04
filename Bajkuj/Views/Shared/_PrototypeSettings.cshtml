@@ -1,6 +1,6 @@
 @inject Microsoft.AspNetCore.Identity.UserManager<ApplicationUser> UserManager
 @{
-    var isAdmin = (string?)ViewData["PrototypeRole"] == "admin";
+    var isAdmin = User.IsInRole(Bajkuj.Data.Seed.RoleSeeder.Roles.Admin);
     var role = isAdmin ? "admin" : "user";
     var profile = await UserManager.GetUserAsync(User);
 }
@@ -43,12 +43,22 @@
             <button type="button" class="preview-action" id="open-add-admin" aria-haspopup="dialog" hidden>
                 @T("Pridať administrátora")
             </button>
-            <p id="add-admin-status" role="status" data-preview-complete="@T("Formulár prešiel kontrolou.")"></p>
+
+            @{
+                var adminSuccess = TempData["AdminSuccess"] as string;
+                var adminError = TempData["AdminError"] as string;
+            }
+            <p id="add-admin-status" role="status" data-preview-complete="">@(adminSuccess is null ? null : T(adminSuccess))</p>
+            @if (adminError is not null)
+            {
+                <p role="alert">@T(adminError)</p>
+            }
 
             <dialog class="inventory-dialog" id="add-admin-dialog" aria-labelledby="add-admin-title" aria-describedby="add-admin-description">
                 <h2 id="add-admin-title">@T("Vytvoriť účet administrátora")</h2>
-                <p class="quiet" id="add-admin-description">@T("Pridanie administrátora je zatiaľ dostupné ako náhľad.")</p>
-                <form class="preview-form" id="add-admin-form" method="dialog">
+                <p class="quiet" id="add-admin-description">@T("Vyplňte údaje nového administrátora.")</p>
+                <form class="preview-form" id="add-admin-form" 
+                      method="post" asp-controller="Admin" asp-action="CreateAdmin">
                     <label for="new-admin-first-name">@T("Meno")</label>
                     <input type="text" name="@nameof(ApplicationUser.Meno)" id="new-admin-first-name"
                            autocomplete="given-name" maxlength="100" pattern=".*\S.*" required autofocus>
@@ -72,7 +82,7 @@
                            data-mismatch-message="@T("Heslá sa nezhodujú.")">
                     <div class="inventory-card-actions">
                         <button type="button" class="inventory-cancel-button" id="cancel-add-admin">@T("Zrušiť")</button>
-                        <button type="submit">@T("Potvrdiť náhľad")</button>
+                        <button type="submit">@T("Vytvoriť administrátorský účet")</button>
                     </div>
                 </form>
             </dialog>
