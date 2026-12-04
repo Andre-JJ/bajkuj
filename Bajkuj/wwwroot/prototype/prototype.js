@@ -64,9 +64,9 @@ if (preferencesForm) {
         const status = document.querySelector("[data-preferences-status]");
         try {
             localStorage.setItem(preferenceKey, JSON.stringify(preferences));
-            status.textContent = "Predvoľby boli uložené.";
+            status.textContent = status.dataset.saved;
         } catch {
-            status.textContent = "Predvoľby platia na tejto stránke. Prehliadač ich nemohol uložiť.";
+            status.textContent = status.dataset.unsaved;
         }
         updateNotifications();
     });
@@ -202,9 +202,9 @@ if (profileForm) {
         const status = document.querySelector("[data-profile-status]");
         try {
             localStorage.setItem(profileKey, JSON.stringify(profile));
-            status.textContent = "Ukážkový profil bol uložený.";
+            status.textContent = status.dataset.saved;
         } catch {
-            status.textContent = "Profil platí na tejto stránke. Prehliadač ho nemohol uložiť.";
+            status.textContent = status.dataset.unsaved;
         }
     });
 }
@@ -259,7 +259,8 @@ if (feedbackForm) {
         const comment = document.getElementById("feedback-comment");
         if (!comment.value.trim()) {
             comment.focus();
-            document.getElementById("feedback-confirmation").textContent = "Zadajte komentár.";
+            const confirmation = document.getElementById("feedback-confirmation");
+            confirmation.textContent = confirmation.dataset.required;
             return;
         }
 
@@ -273,7 +274,8 @@ if (feedbackForm) {
         body.textContent = comment.value.trim();
         item.append(heading, body);
         document.getElementById("feedback-history").prepend(item);
-        document.getElementById("feedback-confirmation").textContent = "Hodnotenie bolo pridané do náhľadu.";
+        const confirmation = document.getElementById("feedback-confirmation");
+        confirmation.textContent = confirmation.dataset.saved;
         feedbackForm.reset();
     });
 }

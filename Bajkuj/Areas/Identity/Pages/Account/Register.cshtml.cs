@@ -11,6 +11,7 @@ using System.Text.Encodings.Web;
 using System.Threading;
 using System.Threading.Tasks;
 using Bajkuj.Data.Seed;
+using Bajkuj.Localization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Bajkuj.Models;
@@ -171,6 +172,22 @@ namespace Bajkuj.Areas.Identity.Pages.Account
                 foreach (var error in result.Errors)
                 {
                     ModelState.AddModelError(string.Empty, error.Description);
+                }
+            }
+
+            if (AppText.Language == "en")
+            {
+                foreach (var entry in ModelState)
+                {
+                    foreach (var error in entry.Value.Errors.ToArray())
+                    {
+                        if (!string.IsNullOrEmpty(error.ErrorMessage))
+                        {
+                            entry.Value.Errors.Remove(error);
+                            entry.Value.Errors.Add(new Microsoft.AspNetCore.Mvc.ModelBinding.ModelError(
+                                error.Exception, AppText.AccountError(error.ErrorMessage)));
+                        }
+                    }
                 }
             }
 

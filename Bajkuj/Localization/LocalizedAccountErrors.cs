@@ -8,7 +8,7 @@ public static partial class AppText
     public static string AccountError(string message)
     {
         if (Language != "sk")
-            return message;
+            return EnglishText.GetValueOrDefault(message, message);
 
         return message switch
         {

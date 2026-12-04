@@ -26,7 +26,7 @@
             </article>
             <article class="panel bike-offer-stat">
                 <span class="bike-offer-stat-icon"><span class="icon icon-calendar" aria-hidden="true"></span></span>
-                <div><strong>@(displayBike is null ? "30,00 €" : PrototypeOperations.Money(displayBike.CenaRocne))</strong><span>@(displayBike is null ? T("Dočasná orientačná cena / rok") : T("Cena prenájmu / rok"))</span></div>
+                <div><strong>@(displayBike is null ? PrototypeOperations.Money(30m) : PrototypeOperations.Money(displayBike.CenaRocne))</strong><span>@(displayBike is null ? T("Dočasná orientačná cena / rok") : T("Cena prenájmu / rok"))</span></div>
             </article>
             <article class="panel bike-offer-stat">
                 <span class="bike-offer-stat-icon"><span class="icon icon-info" aria-hidden="true"></span></span>
@@ -42,7 +42,7 @@
                 <p>@T("Ideálny na každodenné presuny po meste.")</p>
                 <p class="bike-offer-availability"><span aria-hidden="true"></span>@T("Aktuálne dostupné: {0}", availableBikes.Count)</p>
                 <div class="bike-offer-bottom">
-                    <p class="bike-offer-price"><strong>@(displayBike is null ? "30,00 €" : PrototypeOperations.Money(displayBike.CenaRocne))</strong><span>/ @T("rok")</span>@if (displayBike is null) { <span class="bike-offer-estimate">@T("Dočasná orientačná cena")</span> }</p>
+                    <p class="bike-offer-price"><strong>@(displayBike is null ? PrototypeOperations.Money(30m) : PrototypeOperations.Money(displayBike.CenaRocne))</strong><span>/ @T("rok")</span>@if (displayBike is null) { <span class="bike-offer-estimate">@T("Dočasná orientačná cena")</span> }</p>
                     @if (offerBike is not null)
                     {
                         <a class="preview-action bike-offer-cta" asp-route="rent-bike" asp-route-id="@offerBike.Id">@T("Prenajať bicykel")<span class="icon icon-arrow" aria-hidden="true"></span></a>
