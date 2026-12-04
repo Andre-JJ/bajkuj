@@ -1,3 +1,5 @@
+@model IReadOnlyList<PrototypeActivity>
+
 @{
     Layout = "_PrototypeLayout";
     ViewData["PrototypeRole"] = "admin";
@@ -15,10 +17,10 @@
   <p>@T("Prehľad dôležitých informácií o systéme.")</p>
 </div>
 <ul class="stats" aria-label="@T("Štatistiky")">
-  <li class="stat"><span class="stat-icon"><span class="icon icon-bike" aria-hidden="true"></span></span><div><strong>120</strong><p>@T("Všetky bicykle")</p></div></li>
-  <li class="stat"><span class="stat-icon"><span class="icon icon-bike" aria-hidden="true"></span></span><div><strong>78</strong><p>@T("Dostupných")</p></div></li>
-  <li class="stat"><span class="stat-icon"><span class="icon icon-bike" aria-hidden="true"></span></span><div><strong>42</strong><p>@T("Prenajatých")</p></div></li>
-  <li class="stat"><span class="stat-icon"><span class="icon icon-people people-icon" aria-hidden="true"></span></span><div><strong>12</strong><p>@T("Čaká na schválenie")</p></div></li>
+  <li class="stat"><span class="stat-icon"><span class="icon icon-bike" aria-hidden="true"></span></span><div><strong>@(ViewData["TotalBikes"] ?? 0)</strong><p>@T("Všetky bicykle")</p></div></li>
+  <li class="stat"><span class="stat-icon"><span class="icon icon-bike" aria-hidden="true"></span></span><div><strong>@(ViewData["AvailableBikes"] ?? 0)</strong><p>@T("Dostupných")</p></div></li>
+  <li class="stat"><span class="stat-icon"><span class="icon icon-bike" aria-hidden="true"></span></span><div><strong>@(ViewData["RentedBikes"] ?? 0)</strong><p>@T("Prenajatých")</p></div></li>
+  <li class="stat"><span class="stat-icon"><span class="icon icon-people people-icon" aria-hidden="true"></span></span><div><strong>@(ViewData["PendingApprovals"] ?? 0)</strong><p>@T("Čaká na schválenie")</p></div></li>
 </ul>
 <div class="panels">
   <section class="panel" aria-labelledby="activity-heading">
@@ -26,7 +28,7 @@
       <span class="icon icon-history" aria-hidden="true"></span><h2 id="activity-heading">@T("Posledná aktivita")</h2>
       <a class="all" asp-route="Admin" asp-route-role="admin" asp-route-section="aktivita">@T("Zobraziť všetko") <span class="icon icon-arrow" aria-hidden="true"></span></a>
     </header>
-    <partial name="_PrototypeActivityList" model="PrototypeActivity.Recent.Take(5)" />
+    <partial name="_PrototypeActivityList" model="Model" />
   </section>
   <section class="panel" aria-labelledby="contracts-heading">
     <header>
