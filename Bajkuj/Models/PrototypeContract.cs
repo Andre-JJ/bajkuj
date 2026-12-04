@@ -1,8 +1,12 @@
 namespace Bajkuj.Models;
 
 public record PrototypeContract(
-    string Number, int TenantId, string Tenant, string Bicycle, DateOnly Start, DateOnly End, string Status)
+    string Number, int? TenantId, string Tenant, string Bicycle, DateOnly? StartDate, DateOnly? EndDate, string Status)
 {
+    public string? TenantKey { get; init; }
+    public DateOnly Start => StartDate ?? DateOnly.MinValue;
+    public DateOnly End => EndDate ?? DateOnly.MinValue;
+
     public static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
 
     public static IReadOnlyList<PrototypeContract> CreateMockContracts()

@@ -62,6 +62,57 @@ public class AdminController(ApplicationDbContext db) : Controller
             return View("~/Views/Admin/zmluvy.cshtml", contracts);
         }
 
+        if (section == "zaujemcovia")
+        {
+            var userRoleIdQuery = db.Roles.AsNoTracking()
+                .Where(role => role.Name == RoleSeeder.Roles.User)
+                .Select(role => role.Id);
+            var applicants = await db.Users.AsNoTracking()
+                .Where(user => db.UserRoles.Any(userRole =>
+                    userRole.UserId == user.Id && userRoleIdQuery.Contains(userRole.RoleId)))
+                .OrderBy(user => user.Priezvisko)
+                .ThenBy(user => user.Meno)
+                .ToListAsync(cancellationToken);
+
+            var applicantIds = applicants.Select(applicant => applicant.Id).ToArray();
+            var contractRows = applicantIds.Length == 0
+                ? []
+                : await db.Zmluvy.AsNoTracking()
+                    .Where(contract => applicantIds.Contains(contract.Prenajom.UserId))
+                    .Select(contract => new
+                    {
+                        contract.Id,
+                        contract.CisloZmluvy,
+                        contract.Stav,
+                        contract.DatumPodpisu,
+                        TenantKey = contract.Prenajom.UserId,
+                        Tenant = (contract.Prenajom.User.Meno + " " + contract.Prenajom.User.Priezvisko).Trim(),
+                        contract.Prenajom.Bicykel.CisloBicykla
+                    })
+                    .ToListAsync(cancellationToken);
+
+            var contracts = contractRows.Select(contract => new PrototypeContract(
+                string.IsNullOrWhiteSpace(contract.CisloZmluvy)
+                    ? $"Zmluva #{contract.Id}"
+                    : contract.CisloZmluvy,
+                null,
+                contract.Tenant,
+                $"BK-{contract.CisloBicykla:D3}",
+                contract.DatumPodpisu is DateTime signed
+                    ? DateOnly.FromDateTime(signed)
+                    : null,
+                contract.DatumPodpisu is DateTime signedDate
+                    ? DateOnly.FromDateTime(signedDate.AddYears(1))
+                    : null,
+                contract.Stav ?? "—")
+            {
+                TenantKey = contract.TenantKey
+            }).ToList();
+
+            ViewData["Applicants"] = applicants;
+            return View("~/Views/Admin/zaujemcovia.cshtml", contracts);
+        }
+
         return View($"~/Views/Admin/{section}.cshtml");
     }
 

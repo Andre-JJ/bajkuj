@@ -458,5 +458,7 @@ public static partial class AppText
         ["Chyba"] = "Error",
         ["Pri spracovaní požiadavky nastala chyba."] = "An error occurred while processing your request.",
         ["Identifikátor požiadavky"] = "Request ID",
+        ["Hľadať"] = "Search",
+        ["bicykel"] = "bicycle",
     };
 }

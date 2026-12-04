@@ -18,7 +18,7 @@
 }
 <div class="filter-bar">
     <label for="bike-filter">@T("Dostupnosť")</label>
-    <select id="bike-filter" data-filter="bike-grid">
+    <select id="bike-filter" data-filter="bike-grid" data-empty="bike-search-empty">
         <option value="">@T("Všetky bicykle ({0})", Model.Count)</option>
         <option value="dostupny">@T("Dostupné")</option>
         <option value="prenajaty">@T("Prenajaté")</option>
@@ -26,6 +26,11 @@
     </select>
     @if (isAdmin)
     {
+        <div class="preview-form">
+            <label for="bike-search">@T("Hľadať bicykel")</label>
+            <input id="bike-search" type="search" data-filter-search="bike-grid" autocomplete="off"
+                   placeholder="@T("Číslo, model alebo výrobné číslo")">
+        </div>
         <a class="preview-action inventory-add" asp-route="inventory-create">@T("Pridať bicykel")</a>
     }
     else
@@ -33,10 +38,23 @@
         <a class="preview-action bike-rentals" asp-route="my-rentals">@T("Moje prenájmy")</a>
     }
 </div>
+@if (isAdmin)
+{
+    <p class="quiet" id="bike-search-empty" hidden>@T("Nenašli sa žiadne bicykle.")</p>
+}
 <ul class="bike-grid" id="bike-grid">
     @foreach (var bicykel in Model)
     {
         var availability = Bicykel.IsAvailable(bicykel) ? "dostupny" : bicykel.Stav.ToLowerInvariant();
+        var bikeSearchText = string.Join(" ", new[]
+        {
+            bicykel.CisloBicykla.ToString(CultureInfo.InvariantCulture),
+            $"BK-{bicykel.CisloBicykla:D3}",
+            bicykel.Model,
+            bicykel.Typ,
+            bicykel.VyrobneCislo ?? "",
+            bicykel.CisloKluca ?? ""
+        });
         var bikeName = string.IsNullOrWhiteSpace(bicykel.Model)
             ? T("Bicykel č. {0}", bicykel.CisloBicykla) : bicykel.Model;
         var status = availability switch
@@ -47,7 +65,7 @@
             _ => availability
         };
 
-        <li data-filter-value="@availability">
+        <li data-filter-value="@availability" data-search-value="@bikeSearchText">
             <article class="panel bike-card">
                 <header>
                     <span class="icon icon-bike" aria-hidden="true"></span>
