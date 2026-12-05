@@ -200,6 +200,7 @@ public static partial class AppText
         ["Vzorový dokument"] = "Sample document",
         ["Začiatok prenájmu"] = "Rental start",
         ["Zatiaľ bez prenájmov."] = "No rentals yet.",
+        ["Zatiaľ nemáte žiadne zmluvy."] = "You don't have any contracts yet.",
         ["Záujem"] = "Interest",
         ["Záujemcovia"] = "Prospective renters",
         ["Zmluva"] = "Contract",

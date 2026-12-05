@@ -1,23 +1,36 @@
+@model IReadOnlyList<Zmluva>
+
 @{
     ViewData["Title"] = T("Zmluvy") + " – Bajkuj v meste";
-    var contracts = PrototypeContract.CreateMockContracts()
-        .Where(contract => contract.TenantId == PrototypeOperations.PreviewTenantId)
-        .OrderByDescending(contract => contract.Start).ToList();
 }
 <div class="intro"><h1>@T("Zmluvy")</h1><p>@T("Aktuálne prenájmy, termíny vrátenia a história zmlúv")</p></div>
 <div class="user-overview">
     <div class="preview-stack">
-        @foreach (var contract in contracts)
+        @if (Model.Count == 0)
         {
-            <article class="panel content-panel record-card">
-                <div class="record-heading"><span class="quiet">@contract.Number</span><span class="contract-status" data-status="@contract.Status">@T(contract.Status)</span></div>
-                <h2>@T("Prenájom bicykla {0}", contract.Bicycle)</h2>
-                <p>@contract.Start.ToString("d") – @contract.End.ToString("d")</p>
-                <details class="disclosure agreement-disclosure" id="@contract.Number">
-                    <summary>@T("Zobraziť vzor zmluvy")</summary>
-                    <div class="disclosure-body"><partial name="_PrototypeAgreement" model="contract" /></div>
-                </details>
-            </article>
+            <p class="quiet">@T("Zatiaľ nemáte žiadne zmluvy.")</p>
+        }
+        else
+        {
+            @foreach (var contract in Model)
+            {
+                var number = string.IsNullOrWhiteSpace(contract.CisloZmluvy)
+                    ? $"Zmluva #{contract.Id}"
+                    : contract.CisloZmluvy;
+                var rental = contract.Prenajom;
+                var bicycle = string.IsNullOrWhiteSpace(rental.Bicykel.Model)
+                    ? $"#{rental.Bicykel.CisloBicykla}"
+                    : $"{rental.Bicykel.Model} · #{rental.Bicykel.CisloBicykla}";
+                <article class="panel content-panel record-card">
+                    <div class="record-heading"><span class="quiet">@number</span><span class="contract-status" data-status="@(contract.Stav ?? "")">@T(contract.Stav ?? "—")</span></div>
+                    <h2>@T("Prenájom bicykla {0}", bicycle)</h2>
+                    <p>@rental.DatumOd.ToString("d") – @(rental.DatumDo?.ToString("d") ?? "—")</p>
+                    <details class="disclosure agreement-disclosure" id="@(string.IsNullOrWhiteSpace(contract.CisloZmluvy) ? $"contract-{contract.Id}" : contract.CisloZmluvy)">
+                        <summary>@T("Zobraziť vzor zmluvy")</summary>
+                        <div class="disclosure-body"><partial name="_PrototypeAgreement" model="contract" /></div>
+                    </details>
+                </article>
+            }
         }
     </div>
     <aside class="panel content-panel record-card rental-help">
