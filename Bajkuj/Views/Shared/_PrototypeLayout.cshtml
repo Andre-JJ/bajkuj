@@ -34,7 +34,7 @@
                 <img class="brand-logo" src="~/prototype/logo.png" asp-append-version="true" alt="">
                 <p class="brand-name">BAJKUJ <span>V MESTE</span></p>
             </a>
-            <button class="mobile-menu" type="button" aria-expanded="true" aria-controls="prototype-navigation" hidden>Menu · @T(navigation.FirstOrDefault(item => item.Section == section)?.Label ?? "")</button>
+            <button class="mobile-menu" type="button" aria-expanded="true" aria-controls="prototype-navigation" hidden>@T("Menu") · @T(navigation.FirstOrDefault(item => item.Section == section)?.Label ?? "")</button>
             <nav id="prototype-navigation" aria-label="@T("Hlavná navigácia")">
                 <ul class="menu">
                     @foreach (var item in navigation.Where(item => item.ShowInMenu && item.Section != "nastavenia"))

@@ -5,9 +5,70 @@
     ViewData["Title"] = T("Bicykle") + " – Bajkuj v meste";
     Layout = "_PrototypeLayout";
     var isAdmin = (string?)ViewData["PrototypeRole"] == "admin";
+    var availableBikes = Model.Where(Bicykel.IsAvailable).ToList();
+    var offerBike = availableBikes.FirstOrDefault();
+    var displayBike = offerBike ?? Model.FirstOrDefault();
 }
 
-<div class="intro"><h1>@T("Bicykle")</h1><p>@T(isAdmin ? "Evidencia vozového parku" : "Katalóg bicyklov a ich dostupnosť")</p></div>
+@if (!isAdmin)
+{
+    <div class="bike-offer-page">
+        <div class="intro"><h1>@T("Bicykle")</h1><p>@T("Vyberte si bicykel a začnite jazdiť.")</p></div>
+        @if (TempData["RentalNotice"] is string rentalNotice)
+        {
+            <p class="rental-notice" role="status">@T(rentalNotice)</p>
+        }
+
+        <section class="bike-offer-stats" aria-label="@T("Informácie o prenájme")">
+            <article class="panel bike-offer-stat">
+                <span class="bike-offer-stat-icon"><span class="icon icon-bike" aria-hidden="true"></span></span>
+                <div><strong>@availableBikes.Count</strong><span>@T("Dostupné bicykle")</span></div>
+            </article>
+            <article class="panel bike-offer-stat">
+                <span class="bike-offer-stat-icon"><span class="icon icon-calendar" aria-hidden="true"></span></span>
+                <div><strong>@(displayBike is null ? PrototypeOperations.Money(30m) : PrototypeOperations.Money(displayBike.CenaRocne))</strong><span>@(displayBike is null ? T("Dočasná orientačná cena / rok") : T("Cena prenájmu / rok"))</span></div>
+            </article>
+            <article class="panel bike-offer-stat">
+                <span class="bike-offer-stat-icon"><span class="icon icon-info" aria-hidden="true"></span></span>
+                <div><strong>@T("Na celý rok")</strong><span>@T("Jednoduchý mestský prenájom")</span></div>
+            </article>
+        </section>
+
+        <section class="panel bike-offer-card" aria-labelledby="bike-offer-title">
+            <div class="bike-offer-illustration" aria-hidden="true"><span class="icon icon-bike"></span></div>
+            <div class="bike-offer-copy">
+                <span class="bike-offer-eyebrow">@T("Ponuka prenájmu")</span>
+                <h2 id="bike-offer-title">@T("Mestský bicykel")</h2>
+                <p>@T("Ideálny na každodenné presuny po meste.")</p>
+                <p class="bike-offer-availability"><span aria-hidden="true"></span>@T("Aktuálne dostupné: {0}", availableBikes.Count)</p>
+                <div class="bike-offer-bottom">
+                    <p class="bike-offer-price"><strong>@(displayBike is null ? PrototypeOperations.Money(30m) : PrototypeOperations.Money(displayBike.CenaRocne))</strong><span>/ @T("rok")</span>@if (displayBike is null) { <span class="bike-offer-estimate">@T("Dočasná orientačná cena")</span> }</p>
+                    @if (offerBike is not null)
+                    {
+                        <a class="preview-action bike-offer-cta" asp-route="rent-bike" asp-route-id="@offerBike.Id">@T("Prenajať bicykel")<span class="icon icon-arrow" aria-hidden="true"></span></a>
+                    }
+                    else
+                    {
+                        <button class="preview-action bike-offer-cta" type="button" disabled>@T("Momentálne nedostupné")</button>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <section class="bike-rental-steps" aria-labelledby="bike-rental-steps-title">
+            <h2 id="bike-rental-steps-title">@T("Ako funguje prenájom?")</h2>
+            <ol>
+                <li><span>1</span><div><strong>@T("Vyberiete si ponuku")</strong><p>@T("Pozrite si cenu a dostupnosť.")</p></div></li>
+                <li><span>2</span><div><strong>@T("Potvrdíte prenájom")</strong><p>@T("Dokončite prenájom v ďalšom kroku.")</p></div></li>
+                <li><span>3</span><div><strong>@T("Bicykel dostanete automaticky")</strong><p>@T("Systém vám pridelí dostupný bicykel.")</p></div></li>
+            </ol>
+        </section>
+        <p class="bike-offer-links"><a asp-route="my-rentals">@T("Moje prenájmy")</a></p>
+    </div>
+}
+else
+{
+<div class="intro"><h1>@T("Bicykle")</h1><p>@T("Evidencia vozového parku")</p></div>
 @if (TempData["RentalNotice"] is string notice)
 {
     <p class="rental-notice" role="status">@T(notice)</p>
@@ -88,3 +149,4 @@
         </li>
     }
 </ul>
+}
