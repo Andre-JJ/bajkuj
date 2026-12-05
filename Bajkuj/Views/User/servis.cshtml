@@ -1,5 +1,102 @@
+@using System.Globalization
+@model IReadOnlyList<Servis>
+
 @{
     ViewData["Title"] = T("Servis") + " – Bajkuj v meste";
+    var ongoingServices = Model.Where(service => service.Stav != "Vyriešená").ToList();
+    var serviceHistory = Model.Where(service => service.Stav == "Vyriešená").ToList();
 }
 
-<partial name="_PrototypeService" />
+<div class="intro"><h1>@T("Servis")</h1><p>@T("Priebeh servisu vašich bicyklov")</p></div>
+
+<section aria-labelledby="ongoing-services-heading">
+    <h2 id="ongoing-services-heading">@T("Prebiehajúce servisy")</h2>
+    @if (ongoingServices.Count == 0)
+    {
+        <p class="quiet">@T("Momentálne nemáte žiadny prebiehajúci servis bicykla.")</p>
+    }
+    else
+    {
+        <ul class="prototype-grid">
+            @foreach (var service in ongoingServices)
+            {
+                var bicycle = string.IsNullOrWhiteSpace(service.Bicykel.Model)
+                    ? $"BK-{service.Bicykel.CisloBicykla:D3}"
+                    : $"{service.Bicykel.Model} · BK-{service.Bicykel.CisloBicykla:D3}";
+                <li class="panel content-panel record-card">
+                    <div class="record-heading"><span class="quiet">#@service.Id</span><span class="contract-status" data-status="@(service.Stav ?? "")">@T(service.Stav ?? "—")</span></div>
+                    <h2>@(string.IsNullOrWhiteSpace(service.Popis) ? "—" : service.Popis)</h2>
+                    <p><strong>@bicycle</strong></p>
+                    <p>@(service.DatumServisu?.ToString("d") ?? "—")</p>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+<section aria-labelledby="service-history-heading">
+    <h2 id="service-history-heading">@T("História servisov")</h2>
+    @if (serviceHistory.Count == 0)
+    {
+        <p class="quiet">@T("Zatiaľ nemáte žiadne záznamy v histórii servisov.")</p>
+    }
+    else
+    {
+        <div class="filter-bar">
+            <label for="service-history-sort">@T("Zoradiť")</label>
+            <select id="service-history-sort">
+                <option value="newest">@T("Najnovšie")</option>
+                <option value="oldest">@T("Najstaršie")</option>
+            </select>
+        </div>
+        <ul class="prototype-grid" id="service-history-list">
+            @foreach (var service in serviceHistory)
+            {
+                var bicycle = string.IsNullOrWhiteSpace(service.Bicykel.Model)
+                    ? $"BK-{service.Bicykel.CisloBicykla:D3}"
+                    : $"{service.Bicykel.Model} · BK-{service.Bicykel.CisloBicykla:D3}";
+                <li class="panel content-panel record-card"
+                    data-service-date="@(service.DatumServisu?.ToString("yyyyMMddHHmmssfffffff", CultureInfo.InvariantCulture) ?? "")"
+                    data-service-id="@service.Id">
+                    <div class="record-heading"><span class="quiet">#@service.Id</span><span class="contract-status" data-status="@(service.Stav ?? "")">@T(service.Stav ?? "—")</span></div>
+                    <h2>@(string.IsNullOrWhiteSpace(service.Popis) ? "—" : service.Popis)</h2>
+                    <p><strong>@bicycle</strong></p>
+                    <p>@(service.DatumServisu?.ToString("d") ?? "—")</p>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@if (serviceHistory.Count > 0)
+{
+    <script>
+        (() => {
+            const sort = document.getElementById("service-history-sort");
+            const list = document.getElementById("service-history-list");
+            const services = [...list.querySelectorAll("[data-service-date]")];
+
+            const applySort = () => {
+                const direction = sort.value;
+                services.sort((a, b) => {
+                    const aDate = a.dataset.serviceDate;
+                    const bDate = b.dataset.serviceDate;
+
+                    if (aDate === "" && bDate !== "") return 1;
+                    if (aDate !== "" && bDate === "") return -1;
+                    if (aDate === "" && bDate === "")
+                        return Number(a.dataset.serviceId) - Number(b.dataset.serviceId);
+
+                    const dateOrder = direction === "newest"
+                        ? (aDate > bDate ? -1 : aDate < bDate ? 1 : 0)
+                        : (aDate < bDate ? -1 : aDate > bDate ? 1 : 0);
+                    return dateOrder || Number(a.dataset.serviceId) - Number(b.dataset.serviceId);
+                });
+                list.replaceChildren(...services);
+            };
+
+            sort.addEventListener("change", applySort);
+            applySort();
+        })();
+    </script>
+}

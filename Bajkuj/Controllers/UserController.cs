@@ -43,6 +43,20 @@ public class UserController(ApplicationDbContext db, UserManager<ApplicationUser
             return View("~/Views/User/zmluvy.cshtml", contracts);
         }
 
+        if (section == "servis")
+        {
+            var userId = users.GetUserId(User);
+            if (userId is null)
+                return Forbid();
+
+            var services = await db.Servisy.AsNoTracking()
+                .Where(service => db.Prenajmy.Any(rental =>
+                    rental.UserId == userId && rental.BicykelId == service.BicykelId))
+                .Include(service => service.Bicykel)
+                .ToListAsync(cancellationToken);
+            return View("~/Views/User/servis.cshtml", services);
+        }
+
         if (section == "index")
         {
             var userId = users.GetUserId(User);
