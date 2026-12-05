@@ -64,9 +64,9 @@ if (preferencesForm) {
         const status = document.querySelector("[data-preferences-status]");
         try {
             localStorage.setItem(preferenceKey, JSON.stringify(preferences));
-            status.textContent = "Predvoľby boli uložené.";
+            status.textContent = status.dataset.saved;
         } catch {
-            status.textContent = "Predvoľby platia na tejto stránke. Prehliadač ich nemohol uložiť.";
+            status.textContent = status.dataset.unsaved;
         }
         updateNotifications();
     });
@@ -132,7 +132,6 @@ const addAdminForm = document.getElementById("add-admin-form");
 if (addAdminForm) {
     const dialog = document.getElementById("add-admin-dialog");
     const openButton = document.getElementById("open-add-admin");
-    const status = document.getElementById("add-admin-status");
     const password = document.getElementById("new-admin-password");
     const confirmPassword = document.getElementById("new-admin-confirm-password");
 
@@ -140,10 +139,7 @@ if (addAdminForm) {
         confirmPassword.setCustomValidity("");
     }
 
-    openButton.addEventListener("click", () => {
-        status.textContent = "";
-        dialog.showModal();
-    });
+    openButton.addEventListener("click", () => dialog.showModal());
     document.getElementById("cancel-add-admin").addEventListener("click", () => dialog.close());
     dialog.addEventListener("close", () => {
         addAdminForm.reset();
@@ -152,14 +148,11 @@ if (addAdminForm) {
     password.addEventListener("input", clearPasswordMismatch);
     confirmPassword.addEventListener("input", clearPasswordMismatch);
     addAdminForm.addEventListener("submit", (event) => {
-        event.preventDefault();
         if (password.value !== confirmPassword.value) {
+            event.preventDefault();
             confirmPassword.setCustomValidity(confirmPassword.dataset.mismatchMessage);
             confirmPassword.reportValidity();
-            return;
         }
-        dialog.close();
-        status.textContent = status.dataset.previewComplete;
     });
     openButton.hidden = false;
 }
@@ -202,9 +195,9 @@ if (profileForm) {
         const status = document.querySelector("[data-profile-status]");
         try {
             localStorage.setItem(profileKey, JSON.stringify(profile));
-            status.textContent = "Ukážkový profil bol uložený.";
+            status.textContent = status.dataset.saved;
         } catch {
-            status.textContent = "Profil platí na tejto stránke. Prehliadač ho nemohol uložiť.";
+            status.textContent = status.dataset.unsaved;
         }
     });
 }
@@ -265,7 +258,8 @@ if (feedbackForm) {
         const comment = document.getElementById("feedback-comment");
         if (!comment.value.trim()) {
             comment.focus();
-            document.getElementById("feedback-confirmation").textContent = "Zadajte komentár.";
+            const confirmation = document.getElementById("feedback-confirmation");
+            confirmation.textContent = confirmation.dataset.required;
             return;
         }
 
@@ -279,7 +273,8 @@ if (feedbackForm) {
         body.textContent = comment.value.trim();
         item.append(heading, body);
         document.getElementById("feedback-history").prepend(item);
-        document.getElementById("feedback-confirmation").textContent = "Hodnotenie bolo pridané do náhľadu.";
+        const confirmation = document.getElementById("feedback-confirmation");
+        confirmation.textContent = confirmation.dataset.saved;
         feedbackForm.reset();
     });
 }

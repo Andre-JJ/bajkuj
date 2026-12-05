@@ -326,6 +326,51 @@ td:last-child { text-align: right; padding-left: 0; padding-right: .35rem; }
 .user-home a { padding: 1.5rem; color: inherit; text-decoration: none; }
 .user-home a:hover { border-color: #d4ad00; }
 .user-home strong { display: block; font-size: 1.5rem; margin-bottom: .5rem; }
+.bike-offer-page { max-width: 76rem; margin-inline: auto; }
+.bike-offer-page .intro { margin-bottom: 1.35rem; }
+.bike-offer-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem; margin-bottom: 1rem; }
+.bike-offer-stat { display: flex; align-items: center; gap: .9rem; min-width: 0; padding: 1rem 1.15rem; }
+.bike-offer-stat-icon { display: grid; place-items: center; flex: none; width: 3.2rem; height: 3.2rem; border-radius: 50%; background: #fff1b5; }
+.bike-offer-stat-icon .icon { width: 1.7rem; height: 1.7rem; }
+.bike-offer-stat > div { display: grid; gap: .15rem; min-width: 0; }
+.bike-offer-stat strong { font-size: clamp(1.2rem, 2.4vw, 1.65rem); line-height: 1.1; overflow-wrap: anywhere; }
+.bike-offer-stat > div > span { color: #555; font-size: .95rem; }
+.bike-offer-card { display: grid; grid-template-columns: minmax(13rem, .8fr) minmax(0, 1.2fr); align-items: stretch; gap: clamp(1.2rem, 4vw, 3.5rem); padding: clamp(1.2rem, 3.5vw, 2.5rem); border-color: #e8dcaa; background: linear-gradient(115deg, #fffdf6, #fff 58%); }
+.bike-offer-illustration { display: grid; place-items: center; min-height: 15rem; border-radius: .7rem; background: #fff2bf; color: #25210f; }
+.bike-offer-illustration .icon { width: min(60%, 13rem); height: 8rem; }
+.bike-offer-copy { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.bike-offer-eyebrow { color: #685300; font-size: .9rem; font-weight: 750; text-transform: uppercase; letter-spacing: .06em; }
+.bike-offer-copy h2 { margin-top: .3rem; font-size: clamp(1.7rem, 3.4vw, 2.55rem); line-height: 1.1; letter-spacing: -.04em; }
+.bike-offer-copy > p:not(.bike-offer-availability) { margin-top: .55rem; color: #555; font-size: 1.08rem; }
+.bike-offer-availability { display: flex; align-items: center; gap: .48rem; margin-top: 1rem; font-weight: 700; }
+.bike-offer-availability > span { width: .62rem; height: .62rem; border-radius: 50%; background: #258044; }
+.bike-offer-bottom { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; }
+.bike-offer-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: .35rem; }
+.bike-offer-price strong { font-size: clamp(1.8rem, 3.2vw, 2.5rem); line-height: 1; letter-spacing: -.04em; }
+.bike-offer-price span { color: #555; }
+.bike-offer-price .bike-offer-estimate { flex-basis: 100%; color: #6a5400; font-size: .82rem; font-weight: 650; }
+.bike-offer-cta { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 3.1rem; font-weight: 750; color: #111; }
+.bike-offer-cta:hover:not(:disabled) { background: #f0bf00; }
+.bike-offer-cta:disabled { opacity: .6; cursor: not-allowed; }
+.bike-rental-steps { margin-top: 1.45rem; }
+.bike-rental-steps h2 { margin-bottom: .75rem; font-size: 1.45rem; }
+.bike-rental-steps ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+.bike-rental-steps li { display: flex; align-items: flex-start; gap: .75rem; min-width: 0; padding: 1rem; border: 1px solid var(--border); border-radius: .75rem; background: #fff; }
+.bike-rental-steps li > span { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: var(--yellow); font-weight: 800; }
+.bike-rental-steps li strong { display: block; line-height: 1.25; }
+.bike-rental-steps li p { margin-top: .28rem; color: #555; font-size: .92rem; }
+.bike-offer-note { display: flex; align-items: flex-start; gap: .7rem; margin-top: .9rem; padding: .9rem 1rem; border-radius: .65rem; background: #f4f2e9; color: #343126; }
+.bike-offer-note .icon { width: 1.3rem; height: 1.3rem; margin-top: .05rem; }
+.bike-offer-links { margin-top: .9rem; text-align: right; }
+.bike-offer-links a { color: inherit; font-weight: 650; text-underline-offset: .2em; }
+@media (max-width: 760px) {
+  .bike-offer-stats { grid-template-columns: 1fr; }
+  .bike-offer-stat { padding: .8rem 1rem; }
+  .bike-offer-card { grid-template-columns: minmax(0, 1fr); }
+  .bike-offer-illustration { min-height: 10rem; }
+  .bike-offer-illustration .icon { height: 6rem; }
+  .bike-rental-steps ol { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 660px) {
   .brand-logo { width: 2.7rem; height: 2.7rem; margin-bottom: .25rem; }
   .menu a { padding: .65rem 0; flex-direction: column; gap: .3rem; }
