@@ -33,6 +33,7 @@ public static partial class AppText
         ["Čaká na podpis"] = "Awaiting signature",
         ["Čaká na schválenie"] = "Awaiting approval",
         ["Čaká na úhradu"] = "Awaiting payment",
+        ["Číslo, model alebo výrobné číslo"] = "Number, model or serial number",
         ["Číslo zmluvy"] = "Contract number",
         ["Ďalší krok"] = "Next step",
         ["Dátum konca"] = "End date",
@@ -62,6 +63,7 @@ public static partial class AppText
         ["Konverzácie so záujemcami a nájomcami"] = "Conversations with prospective and current renters",
         ["Majte prehľad o prenájme"] = "Keep track of your rental",
         ["Meno a priezvisko"] = "Full name",
+        ["Meno, číslo zmluvy alebo bicykla"] = "Name, contract number or bike",
         ["Mesto je bližšie."] = "The city is closer.",
         ["Modely a dostupnosť"] = "Models and availability",
         ["Moje hodnotenia"] = "My ratings",
@@ -86,6 +88,8 @@ public static partial class AppText
         ["Potvrdiť náhľad"] = "Confirm preview",
         ["Formulár prešiel kontrolou."] = "The form passed validation.",
         ["Nemáte žiadne oznámenia."] = "You have no notifications.",
+        ["Nenašli sa žiadne bicykle."] = "No bikes found.",
+        ["Nenašli sa žiadni záujemcovia."] = "No applicants found.",
         ["Nové hodnotenie"] = "New rating",
         ["Nové podnety"] = "New feedback",
         ["Nový kontakt"] = "New contact",
@@ -459,6 +463,8 @@ public static partial class AppText
         ["Pri spracovaní požiadavky nastala chyba."] = "An error occurred while processing your request.",
         ["Identifikátor požiadavky"] = "Request ID",
         ["Hľadať"] = "Search",
+        ["Hľadať bicykel"] = "Search bikes",
+        ["Hľadať záujemcov"] = "Search applicants",
         ["bicykel"] = "bicycle",
     };
 }
