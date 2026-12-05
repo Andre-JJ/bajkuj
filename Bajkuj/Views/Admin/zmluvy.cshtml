@@ -1,6 +1,7 @@
+@model IReadOnlyList<Zmluva>
+
 @{
     ViewData["Title"] = T("Zmluvy") + " – Bajkuj v meste";
-    var contracts = PrototypeContract.CreateMockContracts();
 }
 
 <div class="intro"><h1 id="contracts-heading">@T("Zmluvy")</h1></div>
@@ -18,15 +19,31 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var contract in contracts)
+                @foreach (var contract in Model)
                 {
+                    var number = string.IsNullOrWhiteSpace(contract.CisloZmluvy)
+                        ? $"Zmluva #{contract.Id}"
+                        : contract.CisloZmluvy;
+                    var tenant = $"{contract.Prenajom.User.Meno} {contract.Prenajom.User.Priezvisko}".Trim();
+                    var bicycle = string.IsNullOrWhiteSpace(contract.Prenajom.Bicykel.Model)
+                        ? $"#{contract.Prenajom.Bicykel.CisloBicykla}"
+                        : $"{contract.Prenajom.Bicykel.Model} · #{contract.Prenajom.Bicykel.CisloBicykla}";
                     <tr>
-                        <th scope="row">@contract.Number</th>
-                        <td>@contract.Tenant</td>
-                        <td>@contract.Bicycle</td>
-                        <td><time datetime="@contract.Start.ToString("yyyy-MM-dd")">@contract.Start.ToString("d")</time></td>
-                        <td><time datetime="@contract.End.ToString("yyyy-MM-dd")">@contract.End.ToString("d")</time></td>
-                        <td><span class="contract-status" data-status="@contract.Status">@T(contract.Status)</span></td>
+                        <th scope="row">@number</th>
+                        <td>@tenant</td>
+                        <td>@bicycle</td>
+                        <td><time datetime="@contract.Prenajom.DatumOd.ToString("yyyy-MM-dd")">@contract.Prenajom.DatumOd.ToString("d")</time></td>
+                        <td>
+                            @if (contract.Prenajom.DatumDo.HasValue)
+                            {
+                                <time datetime="@contract.Prenajom.DatumDo.Value.ToString("yyyy-MM-dd")">@contract.Prenajom.DatumDo.Value.ToString("d")</time>
+                            }
+                            else
+                            {
+                                <span>—</span>
+                            }
+                        </td>
+                        <td><span class="contract-status" data-status="@(contract.Stav ?? "")">@T(contract.Stav ?? "—")</span></td>
                     </tr>
                 }
             </tbody>
@@ -35,10 +52,14 @@
 </section>
 <section class="preview-stack agreement-list" aria-labelledby="agreement-heading">
     <h2 id="agreement-heading">@T("Náhľady zmlúv")</h2>
-    @foreach (var contract in contracts)
+    @foreach (var contract in Model)
     {
-        <details class="panel disclosure" id="@contract.Number">
-            <summary>@contract.Number · @contract.Tenant</summary>
+        var number = string.IsNullOrWhiteSpace(contract.CisloZmluvy)
+            ? $"Zmluva #{contract.Id}"
+            : contract.CisloZmluvy;
+        var tenant = $"{contract.Prenajom.User.Meno} {contract.Prenajom.User.Priezvisko}".Trim();
+        <details class="panel disclosure" id="@(string.IsNullOrWhiteSpace(contract.CisloZmluvy) ? $"contract-{contract.Id}" : contract.CisloZmluvy)">
+            <summary>@number · @tenant</summary>
             <div class="disclosure-body"><partial name="_PrototypeAgreement" model="contract" /></div>
         </details>
     }

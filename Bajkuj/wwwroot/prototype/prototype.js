@@ -227,11 +227,16 @@ openLinkedAgreement();
 document.querySelectorAll("select[data-filter]").forEach((select) => {
     const container = document.getElementById(select.dataset.filter);
     const empty = select.dataset.empty && document.getElementById(select.dataset.empty);
+    const search = document.querySelector(`[data-filter-search="${select.dataset.filter}"]`);
     const rows = [...container.querySelectorAll("[data-filter-value]")];
 
     function updateFilter() {
+        const query = search?.value.trim().toLocaleLowerCase() ?? "";
+
         rows.forEach((row) => {
-            row.hidden = Boolean(select.value) && row.dataset.filterValue !== select.value;
+            const matchesAvailability = !select.value || row.dataset.filterValue === select.value;
+            const matchesSearch = !query || (row.dataset.searchValue ?? "").toLocaleLowerCase().includes(query);
+            row.hidden = !matchesAvailability || !matchesSearch;
         });
 
         if (empty) {
@@ -240,6 +245,7 @@ document.querySelectorAll("select[data-filter]").forEach((select) => {
     }
 
     select.addEventListener("change", updateFilter);
+    search?.addEventListener("input", updateFilter);
     updateFilter();
 });
 

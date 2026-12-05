@@ -1,24 +1,33 @@
 @using System.Globalization
+@model IReadOnlyList<PrototypeContract>
+
 @{
     ViewData["Title"] = T("Záujemcovia") + " – Bajkuj v meste";
     var slovak = CultureInfo.GetCultureInfo("sk-SK");
-    var rentalsByApplicant = PrototypeContract.CreateMockContracts()
-        .OrderByDescending(contract => contract.Start)
-        .ToLookup(contract => contract.TenantId);
-    var applicants = rentalsByApplicant.Select(group => (Id: group.Key, Name: group.First().Tenant))
-        .Append((Id: 8, Name: "Eva Malá"))
+    var contractsByApplicant = Model
+        .OrderByDescending(contract => contract.StartDate)
+        .ToLookup(contract => contract.TenantKey);
+    var applicants = (ViewData["Applicants"] as IReadOnlyList<ApplicationUser> ?? Array.Empty<ApplicationUser>())
+        .Select(applicant => (Id: applicant.Id, Name: $"{applicant.Meno} {applicant.Priezvisko}".Trim(), applicant.Email))
         .OrderBy(applicant => applicant.Name, StringComparer.Create(slovak, ignoreCase: true));
 }
 
 <div class="intro"><h1>@T("Záujemcovia")</h1></div>
-<ul class="applicant-list">
+<div class="filter-bar preview-form">
+    <label for="applicant-search">@T("Hľadať záujemcov")</label>
+    <input id="applicant-search" type="search" autocomplete="off" placeholder="@T("Meno, číslo zmluvy alebo bicykla")">
+</div>
+<p class="applicant-empty" id="applicant-search-empty" hidden>@T("Nenašli sa žiadni záujemcovia.")</p>
+<ul class="applicant-list" id="applicant-list">
     @foreach (var applicant in applicants)
     {
-        var rentals = rentalsByApplicant[applicant.Id];
+        var rentals = contractsByApplicant[applicant.Id].ToList();
+        var searchText = string.Join(" ", new[] { applicant.Name, applicant.Email }
+            .Concat(rentals.SelectMany(contract => new[] { contract.Number, contract.Bicycle })));
 
-        <li>
+        <li data-search="@searchText">
             <details class="panel applicant">
-                <summary>@applicant.Name</summary>
+                <summary>@(string.IsNullOrWhiteSpace(applicant.Name) ? applicant.Email : applicant.Name)</summary>
                 @if (rentals.Any())
                 {
                     <div class="table-wrap">
@@ -34,14 +43,32 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach (var rental in rentals)
+                                @foreach (var contract in rentals)
                                 {
                                     <tr>
-                                        <td>@rental.Number</td>
-                                        <td>@rental.Bicycle</td>
-                                        <td><time datetime="@rental.Start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@rental.Start.ToString("d")</time></td>
-                                        <td><time datetime="@rental.End.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@rental.End.ToString("d")</time></td>
-                                        <td><span class="contract-status" data-status="@rental.Status">@T(rental.Status)</span></td>
+                                        <td>@contract.Number</td>
+                                        <td>@contract.Bicycle</td>
+                                        <td>
+                                            @if (contract.StartDate is DateOnly start)
+                                            {
+                                                <time datetime="@start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@start.ToString("d")</time>
+                                            }
+                                            else
+                                            {
+                                                <span>—</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (contract.EndDate is DateOnly end)
+                                            {
+                                                <time datetime="@end.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@end.ToString("d")</time>
+                                            }
+                                            else
+                                            {
+                                                <span>—</span>
+                                            }
+                                        </td>
+                                        <td><span class="contract-status" data-status="@contract.Status">@T(contract.Status)</span></td>
                                     </tr>
                                 }
                             </tbody>
@@ -56,3 +83,24 @@
         </li>
     }
 </ul>
+<script>
+    (() => {
+        const search = document.getElementById("applicant-search");
+        const list = document.getElementById("applicant-list");
+        const emptyMessage = document.getElementById("applicant-search-empty");
+        const applicants = [...list.querySelectorAll("[data-search]")];
+        const normalize = value => value.trim().toLocaleLowerCase();
+
+        search.addEventListener("input", () => {
+            const query = normalize(search.value);
+            let visibleCount = 0;
+
+            for (const applicant of applicants) {
+                applicant.hidden = !normalize(applicant.dataset.search ?? "").includes(query);
+                if (!applicant.hidden) visibleCount++;
+            }
+
+            emptyMessage.hidden = visibleCount > 0;
+        });
+    })();
+</script>

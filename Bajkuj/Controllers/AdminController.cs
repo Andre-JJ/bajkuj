@@ -30,9 +30,272 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
             return View("~/Views/Shared/_PrototypeBicykle.cshtml", bikes);
         }
 
+        if (section == "index")
+        {
+            ViewData["UpcomingContracts"] = await GetUpcomingContractsAsync(cancellationToken);
+            ViewData["TotalBikes"] = await db.Bicykle.CountAsync(cancellationToken);
+            ViewData["AvailableBikes"] = await db.Bicykle
+                .CountAsync(bike => bike.Stav == "VOLNI", cancellationToken);
+            ViewData["RentedBikes"] = await db.Prenajmy
+                .Where(rental => rental.Stav == "PRENAJATY")
+                .Select(rental => rental.BicykelId)
+                .Distinct()
+                .CountAsync(cancellationToken);
+            ViewData["PendingApprovals"] = await db.Prenajmy
+                .CountAsync(rental => rental.Stav == "CAKA", cancellationToken);
+
+            var recentActivities = await GetActivitiesAsync(5, cancellationToken);
+            return View("~/Views/Admin/index.cshtml", recentActivities);
+        }
+
+        if (section == "aktivita")
+        {
+            var activities = await GetActivitiesAsync(null, cancellationToken);
+            return View("~/Views/Admin/aktivita.cshtml", activities);
+        }
+
+        if (section == "zmluvy")
+        {
+            var contracts = await db.Zmluvy.AsNoTracking()
+                .Include(contract => contract.Prenajom).ThenInclude(rental => rental.User)
+                .Include(contract => contract.Prenajom).ThenInclude(rental => rental.Bicykel)
+                .Include(contract => contract.Prenajom).ThenInclude(rental => rental.Platby)
+                .OrderByDescending(contract => contract.DatumPodpisu)
+                .ToListAsync(cancellationToken);
+            return View("~/Views/Admin/zmluvy.cshtml", contracts);
+        }
+
+        if (section == "zaujemcovia")
+        {
+            var userRoleIdQuery = db.Roles.AsNoTracking()
+                .Where(role => role.Name == RoleSeeder.Roles.User)
+                .Select(role => role.Id);
+            var applicants = await db.Users.AsNoTracking()
+                .Where(user => db.UserRoles.Any(userRole =>
+                    userRole.UserId == user.Id && userRoleIdQuery.Contains(userRole.RoleId)))
+                .OrderBy(user => user.Priezvisko)
+                .ThenBy(user => user.Meno)
+                .ToListAsync(cancellationToken);
+
+            var applicantIds = applicants.Select(applicant => applicant.Id).ToArray();
+            var contractRows = applicantIds.Length == 0
+                ? []
+                : await db.Zmluvy.AsNoTracking()
+                    .Where(contract => applicantIds.Contains(contract.Prenajom.UserId))
+                    .Select(contract => new
+                    {
+                        contract.Id,
+                        contract.CisloZmluvy,
+                        contract.Stav,
+                        contract.DatumPodpisu,
+                        TenantKey = contract.Prenajom.UserId,
+                        Tenant = (contract.Prenajom.User.Meno + " " + contract.Prenajom.User.Priezvisko).Trim(),
+                        contract.Prenajom.Bicykel.CisloBicykla
+                    })
+                    .ToListAsync(cancellationToken);
+
+            var contracts = contractRows.Select(contract => new PrototypeContract(
+                string.IsNullOrWhiteSpace(contract.CisloZmluvy)
+                    ? $"Zmluva #{contract.Id}"
+                    : contract.CisloZmluvy,
+                null,
+                contract.Tenant,
+                $"BK-{contract.CisloBicykla:D3}",
+                contract.DatumPodpisu is DateTime signed
+                    ? DateOnly.FromDateTime(signed)
+                    : null,
+                contract.DatumPodpisu is DateTime signedDate
+                    ? DateOnly.FromDateTime(signedDate.AddYears(1))
+                    : null,
+                contract.Stav ?? "—")
+            {
+                TenantKey = contract.TenantKey
+            }).ToList();
+
+            ViewData["Applicants"] = applicants;
+            return View("~/Views/Admin/zaujemcovia.cshtml", contracts);
+        }
+
         return View($"~/Views/Admin/{section}.cshtml");
     }
 
+    private async Task<IReadOnlyList<UpcomingContractViewModel>> GetUpcomingContractsAsync(
+        CancellationToken cancellationToken)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var oldestSigningDate = DateTime.Today.AddYears(-1);
+        var candidates = await db.Zmluvy.AsNoTracking()
+            .Where(contract => contract.DatumPodpisu.HasValue && contract.DatumPodpisu.Value >= oldestSigningDate)
+            .Select(contract => new
+            {
+                contract.Id,
+                contract.CisloZmluvy,
+                SigningDate = contract.DatumPodpisu!.Value,
+                FirstName = contract.Prenajom.User.Meno,
+                LastName = contract.Prenajom.User.Priezvisko,
+                contract.Prenajom.User.Email,
+                contract.Prenajom.Bicykel.Model,
+                contract.Prenajom.Bicykel.CisloBicykla
+            })
+            .ToListAsync(cancellationToken);
+
+        return candidates
+            .Select(contract => new UpcomingContractViewModel(
+                string.IsNullOrWhiteSpace(contract.CisloZmluvy)
+                    ? $"Zmluva #{contract.Id}"
+                    : contract.CisloZmluvy,
+                FormatTenantName(contract.FirstName, contract.LastName, contract.Email),
+                string.IsNullOrWhiteSpace(contract.Model)
+                    ? $"#{contract.CisloBicykla}"
+                    : $"{contract.Model} · #{contract.CisloBicykla}",
+                DateOnly.FromDateTime(contract.SigningDate.AddYears(1))))
+            .Where(contract => contract.ExpirationDate >= today)
+            .OrderBy(contract => contract.ExpirationDate)
+            .Take(5)
+            .ToList();
+    }
+
+    private static string FormatTenantName(string firstName, string lastName, string? email)
+    {
+        var fullName = $"{firstName} {lastName}".Trim();
+        return string.IsNullOrWhiteSpace(fullName) ? email ?? "—" : fullName;
+    }
+
+    private async Task<IReadOnlyList<PrototypeActivity>> GetActivitiesAsync(int? perSourceLimit,
+        CancellationToken cancellationToken)
+    {
+        IQueryable<Zmluva> contractsQuery = db.Zmluvy.AsNoTracking()
+            .Where(contract => contract.DatumPodpisu.HasValue)
+            .OrderByDescending(contract => contract.DatumPodpisu);
+        if (perSourceLimit.HasValue)
+            contractsQuery = contractsQuery.Take(perSourceLimit.Value);
+        var contracts = await contractsQuery
+            .Select(contract => new
+            {
+                contract.Id,
+                contract.CisloZmluvy,
+                Timestamp = contract.DatumPodpisu!.Value
+            })
+            .ToListAsync(cancellationToken);
+
+        IQueryable<Platba> paymentsQuery = db.Platby.AsNoTracking()
+            .Where(payment => payment.DatumPlatby.HasValue)
+            .OrderByDescending(payment => payment.DatumPlatby);
+        if (perSourceLimit.HasValue)
+            paymentsQuery = paymentsQuery.Take(perSourceLimit.Value);
+        var payments = await paymentsQuery
+            .Select(payment => new
+            {
+                payment.Id,
+                payment.Suma,
+                ContractNumber = payment.Prenajom.Zmluva == null
+                    ? null
+                    : payment.Prenajom.Zmluva.CisloZmluvy,
+                Timestamp = payment.DatumPlatby!.Value
+            })
+            .ToListAsync(cancellationToken);
+
+        IQueryable<Servis> servicesQuery = db.Servisy.AsNoTracking()
+            .Where(service => service.DatumServisu.HasValue)
+            .OrderByDescending(service => service.DatumServisu);
+        if (perSourceLimit.HasValue)
+            servicesQuery = servicesQuery.Take(perSourceLimit.Value);
+        var services = await servicesQuery
+            .Select(service => new
+            {
+                service.Id,
+                service.Popis,
+                service.Stav,
+                service.Bicykel.Model,
+                service.Bicykel.CisloBicykla,
+                Timestamp = service.DatumServisu!.Value
+            })
+            .ToListAsync(cancellationToken);
+
+        var activities = new List<PrototypeActivity>(contracts.Count + payments.Count + services.Count);
+        activities.AddRange(contracts.Select(contract => new PrototypeActivity(
+            "file",
+            "Uzavretá zmluva",
+            string.IsNullOrWhiteSpace(contract.CisloZmluvy)
+                ? $"Zmluva #{contract.Id}"
+                : contract.CisloZmluvy,
+            contract.Timestamp,
+            FormatRelativeTime(contract.Timestamp))));
+        activities.AddRange(payments.Select(payment => new PrototypeActivity(
+            "card",
+            "Prijatá platba",
+            $"{PrototypeOperations.Money(payment.Suma)} · " +
+            (string.IsNullOrWhiteSpace(payment.ContractNumber)
+                ? $"Platba #{payment.Id}"
+                : payment.ContractNumber),
+            payment.Timestamp,
+            FormatRelativeTime(payment.Timestamp))));
+        activities.AddRange(services.Select(service =>
+        {
+            var bicycle = string.IsNullOrWhiteSpace(service.Model)
+                ? $"Bicykel #{service.CisloBicykla}"
+                : $"{service.Model} · #{service.CisloBicykla}";
+            var detail = string.IsNullOrWhiteSpace(service.Popis)
+                ? bicycle
+                : $"{bicycle} · {service.Popis}";
+            if (!string.IsNullOrWhiteSpace(service.Stav))
+                detail += $" · {service.Stav}";
+
+            return new PrototypeActivity(
+                "wrench",
+                "Servisný úkon",
+                detail,
+                service.Timestamp,
+                FormatRelativeTime(service.Timestamp));
+        }));
+
+        var orderedActivities = activities.OrderByDescending(activity => activity.Timestamp);
+        return perSourceLimit.HasValue
+            ? orderedActivities.Take(perSourceLimit.Value).ToList()
+            : orderedActivities.ToList();
+    }
+
+    private static string FormatRelativeTime(DateTime timestamp)
+    {
+        var difference = DateTime.Now - timestamp;
+        if (difference < TimeSpan.Zero)
+        {
+            var until = -difference;
+            if (until.TotalMinutes < 1)
+                return "o chvíľu";
+            if (until.TotalHours < 1)
+                return $"o {(int)Math.Ceiling(until.TotalMinutes)} min";
+            if (until.TotalDays < 1)
+            {
+                var hours = (int)Math.Ceiling(until.TotalHours);
+                return hours == 1 ? "o 1 hodinu" : $"o {hours} hodín";
+            }
+
+            var futureDays = (int)Math.Ceiling(until.TotalDays);
+            return futureDays switch
+            {
+                1 => "o 1 deň",
+                >= 2 and <= 4 => $"o {futureDays} dni",
+                _ => $"o {futureDays} dní"
+            };
+        }
+
+        if (difference.TotalMinutes < 1)
+            return "práve teraz";
+        if (difference.TotalHours < 1)
+            return $"pred {(int)difference.TotalMinutes} min";
+        if (difference.TotalDays < 1)
+        {
+            var hours = (int)difference.TotalHours;
+            return hours == 1 ? "pred 1 hodinou" : $"pred {hours} hodinami";
+        }
+
+        var days = (int)difference.TotalDays;
+        return days == 1 ? "pred 1 dňom" : $"pred {days} dňami";
+    }
+}
+
+public record UpcomingContractViewModel(string ContractNumber, string Tenant, string Bicycle, DateOnly ExpirationDate);
     [HttpPost("/admin/pridat-admina", Name = "CreateAdmin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateAdmin(CreateAdminViewModel model)

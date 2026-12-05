@@ -242,6 +242,7 @@ td:last-child { text-align: right; padding-left: 0; padding-right: .35rem; }
 .preview-facts dt { font-weight: 650; }
 .preview-facts dd { margin: .15rem 0 0; overflow-wrap: anywhere; }
 .preview-form { display: grid; gap: .5rem; }
+#bike-filter + .preview-form { display: flex; align-items: center; gap: .5rem; }
 .preview-form textarea { width: 100%; resize: vertical; }
 .preview-form button[type="submit"], .record-card button.preview-action { justify-self: start; cursor: pointer; padding: .65rem 1rem; border: 0; border-radius: .5rem; background: var(--yellow); color: inherit; font: inherit; font-weight: 700; }
 #add-admin-form { margin-top: .75rem; }

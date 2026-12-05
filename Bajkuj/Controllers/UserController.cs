@@ -27,6 +27,22 @@ public class UserController(ApplicationDbContext db, UserManager<ApplicationUser
             return View("~/Views/Shared/_PrototypeBicykle.cshtml", bikes);
         }
 
+        if (section == "zmluvy")
+        {
+            var userId = users.GetUserId(User);
+            if (userId is null)
+                return Forbid();
+
+            var contracts = await db.Zmluvy.AsNoTracking()
+                .Where(contract => contract.Prenajom.UserId == userId)
+                .Include(contract => contract.Prenajom).ThenInclude(rental => rental.User)
+                .Include(contract => contract.Prenajom).ThenInclude(rental => rental.Bicykel)
+                .Include(contract => contract.Prenajom).ThenInclude(rental => rental.Platby)
+                .OrderByDescending(contract => contract.Prenajom.DatumOd)
+                .ToListAsync(cancellationToken);
+            return View("~/Views/User/zmluvy.cshtml", contracts);
+        }
+
         if (section == "index")
         {
             var userId = users.GetUserId(User);
