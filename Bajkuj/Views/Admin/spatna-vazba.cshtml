@@ -1,19 +1,39 @@
+@model IReadOnlyList<Hodnotenie>
+@using System.Globalization
+
 @{
     ViewData["Title"] = T("Spätná väzba") + " – Bajkuj v meste";
-    var entries = PrototypeOperations.FeedbackEntries;
+    var averageRating = Model.Count == 0 ? 0m : Model.Average(entry => (decimal)entry.Rating);
 }
 <div class="intro"><h1>@T("Spätná väzba")</h1><p>@T("Hodnotenia a podnety od nájomcov")</p></div>
 <div class="prototype-grid metric-grid">
-    <div class="panel content-panel metric"><span>@T("Priemerné hodnotenie")</span><strong>@entries.Average(entry => entry.Rating).ToString("0.0", System.Globalization.CultureInfo.CurrentCulture) / 5</strong></div>
-    <div class="panel content-panel metric"><span>@T("Počet hodnotení")</span><strong>@entries.Count</strong></div>
-    <div class="panel content-panel metric"><span>@T("Nové podnety")</span><strong>@entries.Count(entry => entry.Status == "Nová")</strong></div>
+    <div class="panel content-panel metric"><span>@T("Priemerné hodnotenie")</span><strong>@averageRating.ToString("0.0", CultureInfo.CurrentCulture) / 5</strong></div>
+    <div class="panel content-panel metric"><span>@T("Počet hodnotení")</span><strong>@Model.Count</strong></div>
 </div>
 <ul class="prototype-grid">
-    @foreach (var entry in entries.OrderByDescending(entry => entry.Status == "Nová"))
+    @if (Model.Count == 0)
     {
-        <li class="panel content-panel record-card">
-            <div class="record-heading"><strong>@entry.Rating / 5</strong><span class="contract-status" data-status="@entry.Status">@T(entry.Status)</span></div>
-            <h2>@T(entry.Topic)</h2><p>@T(entry.Comment)</p><p class="quiet">@entry.Tenant</p>
-        </li>
+        <li class="quiet">@T("Zatiaľ nebolo odoslané žiadne hodnotenie.")</li>
+    }
+    else
+    {
+        @foreach (var entry in Model)
+        {
+            var userName = $"{entry.Pouzivatel.Meno} {entry.Pouzivatel.Priezvisko}".Trim();
+            if (string.IsNullOrWhiteSpace(userName))
+            {
+                userName = entry.Pouzivatel.Email ?? "—";
+            }
+            var submittedAt = DateTime.SpecifyKind(entry.DatumOdoslania, DateTimeKind.Utc)
+                .ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
+
+            <li class="panel content-panel record-card">
+                <div class="record-heading"><strong>@entry.Rating / 5</strong></div>
+                <h2>@T(entry.Tema)</h2>
+                <p>@entry.Komentar</p>
+                <p class="quiet">@userName</p>
+                <p class="quiet">@T("Dátum odoslania"): @submittedAt</p>
+            </li>
+        }
     }
 </ul>

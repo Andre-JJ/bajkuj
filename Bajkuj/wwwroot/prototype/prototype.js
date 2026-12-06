@@ -248,33 +248,3 @@ document.querySelectorAll("select[data-filter]").forEach((select) => {
     search?.addEventListener("input", updateFilter);
     updateFilter();
 });
-
-const feedbackForm = document.getElementById("feedback-form");
-
-if (feedbackForm) {
-    feedbackForm.addEventListener("submit", (event) => {
-        event.preventDefault();
-
-        const comment = document.getElementById("feedback-comment");
-        if (!comment.value.trim()) {
-            comment.focus();
-            const confirmation = document.getElementById("feedback-confirmation");
-            confirmation.textContent = confirmation.dataset.required;
-            return;
-        }
-
-        const topic = document.getElementById("feedback-topic").value;
-        const rating = document.getElementById("feedback-rating").value.split(" ")[0];
-        const item = document.createElement("li");
-        const heading = document.createElement("strong");
-        const body = document.createElement("p");
-
-        heading.textContent = topic + " · " + rating + " / 5";
-        body.textContent = comment.value.trim();
-        item.append(heading, body);
-        document.getElementById("feedback-history").prepend(item);
-        const confirmation = document.getElementById("feedback-confirmation");
-        confirmation.textContent = confirmation.dataset.saved;
-        feedbackForm.reset();
-    });
-}

@@ -15,7 +15,8 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
     private const string SettingsSection = "nastavenia";
 
     [HttpGet("/admin/{section}", Name = "Admin")]
-    public async Task<IActionResult> Preview(string section, CancellationToken cancellationToken)
+    public async Task<IActionResult> Preview(string section, int? conversationId,
+        CancellationToken cancellationToken)
     {
         if (!PrototypeNavigation.Admin.Any(item => item.Section == section))
             return NotFound();
@@ -129,6 +130,29 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
             return View("~/Views/Admin/servis.cshtml", services);
         }
 
+        if (section == "komunikacia")
+        {
+            var conversations = await db.Konverzacie.AsNoTracking()
+                .Include(conversation => conversation.Pouzivatel)
+                .Include(conversation => conversation.Spravy).ThenInclude(message => message.Odosielatel)
+                .ToListAsync(cancellationToken);
+
+            ViewData["SelectedConversationId"] = conversationId;
+            ViewData["CommunicationSuccess"] = TempData["CommunicationSuccess"];
+            ViewData["CommunicationError"] = TempData["CommunicationError"];
+            return View("~/Views/Admin/komunikacia.cshtml", OrderConversations(conversations));
+        }
+
+        if (section == "spatna-vazba")
+        {
+            var feedback = await db.Hodnotenia.AsNoTracking()
+                .Include(entry => entry.Pouzivatel)
+                .OrderByDescending(entry => entry.DatumOdoslania)
+                .ThenByDescending(entry => entry.Id)
+                .ToListAsync(cancellationToken);
+            return View("~/Views/Admin/spatna-vazba.cshtml", feedback);
+        }
+
         return View($"~/Views/Admin/{section}.cshtml");
     }
 
@@ -165,6 +189,66 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
             ? "Servisná požiadavka bola schválená."
             : "Servisná požiadavka bola zamietnutá.");
         return RedirectToRoute("Admin", new { section = "servis" });
+    }
+
+    [HttpPost("/admin/komunikacia/{id:int}/odpoved", Name = "AdminReplyToConversation")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ReplyToConversation(int id, ReplyToConversationViewModel model,
+        CancellationToken cancellationToken)
+    {
+        var senderId = userManager.GetUserId(User);
+        if (senderId is null)
+            return Forbid();
+
+        var conversation = await db.Konverzacie
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (conversation is null)
+            return NotFound();
+
+        if (!ValidateAdminMessageInput(model.Text, ModelState))
+        {
+            TempData["CommunicationError"] = T(ModelState[nameof(model.Text)]!.Errors[0].ErrorMessage);
+            return RedirectToRoute("Admin", new { section = "komunikacia", conversationId = id });
+        }
+
+        db.SpravyKonverzacie.Add(new SpravaKonverzacie
+        {
+            KonverzaciaId = conversation.Id,
+            OdosielatelId = senderId,
+            Text = model.Text!.Trim(),
+            DatumOdoslania = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync(cancellationToken);
+
+        TempData["CommunicationSuccess"] = T("Odpoveď bola odoslaná.");
+        return RedirectToRoute("Admin", new { section = "komunikacia", conversationId = conversation.Id });
+    }
+
+    private static List<Konverzacia> OrderConversations(List<Konverzacia> conversations) =>
+        conversations
+            .OrderByDescending(conversation => conversation.Spravy
+                .Select(message => message.DatumOdoslania)
+                .DefaultIfEmpty(conversation.DatumVytvorenia)
+                .Max())
+            .ThenByDescending(conversation => conversation.Id)
+            .ToList();
+
+    private static bool ValidateAdminMessageInput(string? text,
+        Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary modelState)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            modelState.AddModelError(nameof(ReplyToConversationViewModel.Text), T("Zadajte správu."));
+            return false;
+        }
+
+        if (text.Trim().Length > 10000)
+        {
+            modelState.AddModelError(nameof(ReplyToConversationViewModel.Text), T("Správa môže mať najviac 10 000 znakov."));
+            return false;
+        }
+
+        return true;
     }
 
     [HttpPost("/admin/pridat-admina", Name = "CreateAdmin")]

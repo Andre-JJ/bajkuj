@@ -1,12 +1,28 @@
+@model IReadOnlyList<Konverzacia>
+@using System.Globalization
+
 @{
     var isAdmin = (string?)ViewData["PrototypeRole"] == "admin";
     const string awaitingReply = "Čaká na odpoveď";
     const string replied = "Zodpovedaná";
-    var messages = isAdmin
-        ? PrototypeOperations.Messages.OrderByDescending(message => message.Status == awaitingReply)
-        : PrototypeOperations.Messages.Where(message => message.Tenant == "Peter Kováč");
+    var selectedConversationId = ViewData["SelectedConversationId"] as int?;
 }
+
 <div class="intro"><h1>@T("Komunikácia")</h1><p>@T(isAdmin ? "Konverzácie so záujemcami a nájomcami" : "Vaše správy o prenájme")</p></div>
+@if (!isAdmin)
+{
+    <div class="preview-links">
+        <a class="preview-action" asp-route="UserNewConversation">@T("Nová správa")</a>
+    </div>
+}
+@if (ViewData["CommunicationSuccess"] is string successMessage)
+{
+    <p class="rental-notice" role="status">@successMessage</p>
+}
+@if (ViewData["CommunicationError"] is string errorMessage)
+{
+    <p class="rental-notice" role="alert">@errorMessage</p>
+}
 @if (isAdmin)
 {
     <div class="filter-bar">
@@ -19,29 +35,67 @@
     </div>
 }
 <div class="preview-stack" id="message-conversations">
-    @foreach (var message in messages)
+    @if (Model.Count == 0)
     {
-        <details class="panel disclosure" data-filter-value="@(isAdmin ? message.Status : null)">
-            <summary>
-                @T(message.Subject)
-                @if (isAdmin)
-                {
-                    <span class="quiet">· @message.Tenant</span>
-                }
-                <span class="contract-status" data-status="@message.Status">@T(message.Status)</span>
-            </summary>
-            <div class="disclosure-body">
-                @if (!isAdmin)
-                {
-                    <p><strong>@message.Tenant</strong></p>
-                }
-                <p>@T(message.Body)</p>
-                @if (!string.IsNullOrEmpty(message.Reply))
-                {
-                    <blockquote><strong>Bajkuj v meste</strong><p>@T(message.Reply)</p></blockquote>
-                }
-            </div>
-        </details>
+        <p class="quiet">@T(isAdmin ? "Zatiaľ nie sú žiadne konverzácie." : "Zatiaľ nemáte žiadne konverzácie.")</p>
+    }
+    else
+    {
+        @foreach (var conversation in Model)
+        {
+            var orderedMessages = conversation.Spravy
+                .OrderBy(message => message.DatumOdoslania)
+                .ThenBy(message => message.Id)
+                .ToList();
+            var latestMessage = orderedMessages.LastOrDefault();
+            var status = latestMessage is null || latestMessage.OdosielatelId == conversation.UserId
+                ? awaitingReply
+                : replied;
+            var ownerName = $"{conversation.Pouzivatel.Meno} {conversation.Pouzivatel.Priezvisko}".Trim();
+            if (string.IsNullOrWhiteSpace(ownerName))
+            {
+                ownerName = conversation.Pouzivatel.Email ?? "—";
+            }
+
+            <details class="panel disclosure" data-filter-value="@(isAdmin ? status : null)" open="@(selectedConversationId == conversation.Id)">
+                <summary>
+                    @conversation.Nazov
+                    @if (isAdmin)
+                    {
+                        <span class="quiet">· @ownerName</span>
+                    }
+                    <span class="contract-status" data-status="@status">@T(status)</span>
+                </summary>
+                <div class="disclosure-body">
+                    @for (var index = 0; index < orderedMessages.Count; index++)
+                    {
+                        var message = orderedMessages[index];
+                        var senderName = $"{message.Odosielatel.Meno} {message.Odosielatel.Priezvisko}".Trim();
+                        if (string.IsNullOrWhiteSpace(senderName))
+                        {
+                            senderName = message.Odosielatel.Email ?? "—";
+                        }
+                        var sentAt = DateTime.SpecifyKind(message.DatumOdoslania, DateTimeKind.Utc)
+                            .ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
+
+                        @if (index == 0)
+                        {
+                            <p><strong>@senderName</strong> <span class="quiet">· @sentAt</span></p>
+                            <p>@message.Text</p>
+                        }
+                        else
+                        {
+                            <blockquote><strong>@senderName</strong> <span class="quiet">· @sentAt</span><p>@message.Text</p></blockquote>
+                        }
+                    }
+                    <form class="preview-form" asp-route="@(isAdmin ? "AdminReplyToConversation" : "UserReplyToConversation")" asp-route-id="@conversation.Id" method="post">
+                        <label for="message-reply-@conversation.Id">@T("Správa")</label>
+                        <textarea id="message-reply-@conversation.Id" name="Text" rows="3" maxlength="10000" required></textarea>
+                        <button type="submit" class="preview-action">@T("Odpovedať")</button>
+                    </form>
+                </div>
+            </details>
+        }
     }
 </div>
 @if (isAdmin)

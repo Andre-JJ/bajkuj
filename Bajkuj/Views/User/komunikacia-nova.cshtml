@@ -1,0 +1,24 @@
+@model NewConversationViewModel
+
+@{
+    ViewData["Title"] = T("Nová správa") + " – Bajkuj v meste";
+}
+
+<div class="intro"><h1>@T("Nová správa")</h1></div>
+<section class="panel content-panel record-card">
+    <form class="preview-form" asp-route="SubmitUserConversation" method="post">
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <label asp-for="Nazov">@T("Názov konverzácie")</label>
+        <input asp-for="Nazov" maxlength="160" required />
+        <span asp-validation-for="Nazov" class="text-danger"></span>
+
+        <label asp-for="Text">@T("Správa")</label>
+        <textarea asp-for="Text" rows="5" maxlength="10000" required></textarea>
+        <span asp-validation-for="Text" class="text-danger"></span>
+
+        <div class="preview-links">
+            <button type="submit" class="preview-action">@T("Odoslať")</button>
+            <a asp-route="User" asp-route-section="komunikacia">@T("Zrušiť")</a>
+        </div>
+    </form>
+</section>

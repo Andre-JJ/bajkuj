@@ -11,8 +11,17 @@ namespace Bajkuj.Controllers;
 [Authorize]
 public class UserController(ApplicationDbContext db, UserManager<ApplicationUser> users) : Controller
 {
+    private static readonly HashSet<string> FeedbackTopics =
+    [
+        "Prevzatie bicykla",
+        "Vrátenie bicykla",
+        "Servis",
+        "Komunikácia"
+    ];
+
     [HttpGet("/user/{section}", Name = "User")]
-    public async Task<IActionResult> Preview(string section, CancellationToken cancellationToken)
+    public async Task<IActionResult> Preview(string section, int? conversationId,
+        CancellationToken cancellationToken)
     {
         if (!PrototypeNavigation.User.Any(item => item.Section == section))
             return NotFound();
@@ -75,6 +84,35 @@ public class UserController(ApplicationDbContext db, UserManager<ApplicationUser
             return View("~/Views/User/servis.cshtml", services);
         }
 
+        if (section == "komunikacia")
+        {
+            var userId = users.GetUserId(User);
+            if (userId is null)
+                return Forbid();
+
+            var conversations = await db.Konverzacie.AsNoTracking()
+                .Where(conversation => conversation.UserId == userId)
+                .Include(conversation => conversation.Pouzivatel)
+                .Include(conversation => conversation.Spravy).ThenInclude(message => message.Odosielatel)
+                .ToListAsync(cancellationToken);
+
+            ViewData["SelectedConversationId"] = conversationId;
+            ViewData["CommunicationSuccess"] = TempData["CommunicationSuccess"];
+            ViewData["CommunicationError"] = TempData["CommunicationError"];
+            return View("~/Views/User/komunikacia.cshtml", OrderConversations(conversations));
+        }
+
+        if (section == "spatna-vazba")
+        {
+            var userId = users.GetUserId(User);
+            if (userId is null)
+                return Forbid();
+
+            ViewData["MyFeedback"] = await GetUserFeedbackAsync(userId, cancellationToken);
+            ViewData["FeedbackSuccess"] = TempData["FeedbackSuccess"];
+            return View("~/Views/User/spatna-vazba.cshtml", new SubmitFeedbackViewModel());
+        }
+
         if (section == "index")
         {
             var userId = users.GetUserId(User);
@@ -85,6 +123,174 @@ public class UserController(ApplicationDbContext db, UserManager<ApplicationUser
         }
 
         return View($"~/Views/User/{section}.cshtml");
+    }
+
+    [HttpPost("/user/spatna-vazba", Name = "SubmitUserFeedback")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SubmitFeedback(SubmitFeedbackViewModel model,
+        CancellationToken cancellationToken)
+    {
+        var userId = users.GetUserId(User);
+        if (userId is null)
+            return Forbid();
+
+        ViewData["PrototypeRole"] = "user";
+        ViewData["PrototypeSection"] = "spatna-vazba";
+
+        if (model.Tema is null || !FeedbackTopics.Contains(model.Tema))
+            ModelState.AddModelError(nameof(model.Tema), T("Vyberte platnú tému."));
+
+        if (!int.TryParse(model.Rating, out var rating) || rating is < 1 or > 5)
+            ModelState.AddModelError(nameof(model.Rating), T("Vyberte hodnotenie od 1 do 5."));
+
+        if (string.IsNullOrWhiteSpace(model.Komentar))
+            ModelState.AddModelError(nameof(model.Komentar), T("Zadajte komentár."));
+        else if (model.Komentar.Trim().Length > 500)
+            ModelState.AddModelError(nameof(model.Komentar), T("Komentár môže mať najviac 500 znakov."));
+
+        if (!ModelState.IsValid)
+        {
+            ViewData["MyFeedback"] = await GetUserFeedbackAsync(userId, cancellationToken);
+            return View("~/Views/User/spatna-vazba.cshtml", model);
+        }
+
+        db.Hodnotenia.Add(new Hodnotenie
+        {
+            UserId = userId,
+            Tema = model.Tema!,
+            Rating = rating,
+            Komentar = model.Komentar!.Trim(),
+            DatumOdoslania = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync(cancellationToken);
+
+        TempData["FeedbackSuccess"] = T("Hodnotenie bolo uložené.");
+        return RedirectToRoute("User", new { section = "spatna-vazba" });
+    }
+
+    private Task<List<Hodnotenie>> GetUserFeedbackAsync(string userId, CancellationToken cancellationToken) =>
+        db.Hodnotenia.AsNoTracking()
+            .Where(feedback => feedback.UserId == userId)
+            .OrderByDescending(feedback => feedback.DatumOdoslania)
+            .ThenByDescending(feedback => feedback.Id)
+            .ToListAsync(cancellationToken);
+
+    [HttpGet("/user/komunikacia/nova", Name = "UserNewConversation")]
+    public IActionResult NewConversation()
+    {
+        ViewData["PrototypeRole"] = "user";
+        ViewData["PrototypeSection"] = "komunikacia";
+        return View("~/Views/User/komunikacia-nova.cshtml", new NewConversationViewModel());
+    }
+
+    [HttpPost("/user/komunikacia/nova", Name = "SubmitUserConversation")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SubmitNewConversation(NewConversationViewModel model,
+        CancellationToken cancellationToken)
+    {
+        var userId = users.GetUserId(User);
+        if (userId is null)
+            return Forbid();
+
+        ViewData["PrototypeRole"] = "user";
+        ViewData["PrototypeSection"] = "komunikacia";
+        ValidateConversationInput(model, ModelState);
+        if (!ModelState.IsValid)
+            return View("~/Views/User/komunikacia-nova.cshtml", model);
+
+        var now = DateTime.UtcNow;
+        var conversation = new Konverzacia
+        {
+            Nazov = model.Nazov!.Trim(),
+            UserId = userId,
+            DatumVytvorenia = now,
+            Spravy =
+            [
+                new SpravaKonverzacie
+                {
+                    OdosielatelId = userId,
+                    Text = model.Text!.Trim(),
+                    DatumOdoslania = now
+                }
+            ]
+        };
+
+        db.Konverzacie.Add(conversation);
+        await db.SaveChangesAsync(cancellationToken);
+
+        TempData["CommunicationSuccess"] = T("Konverzácia bola vytvorená.");
+        return RedirectToRoute("User", new { section = "komunikacia", conversationId = conversation.Id });
+    }
+
+    [HttpPost("/user/komunikacia/{id:int}/odpoved", Name = "UserReplyToConversation")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ReplyToConversation(int id, ReplyToConversationViewModel model,
+        CancellationToken cancellationToken)
+    {
+        var userId = users.GetUserId(User);
+        if (userId is null)
+            return Forbid();
+
+        var conversation = await db.Konverzacie
+            .SingleOrDefaultAsync(item => item.Id == id && item.UserId == userId, cancellationToken);
+        if (conversation is null)
+            return NotFound();
+
+        if (!ValidateMessageInput(model.Text, ModelState))
+        {
+            TempData["CommunicationError"] = T(ModelState[nameof(model.Text)]!.Errors[0].ErrorMessage);
+            return RedirectToRoute("User", new { section = "komunikacia", conversationId = id });
+        }
+
+        db.SpravyKonverzacie.Add(new SpravaKonverzacie
+        {
+            KonverzaciaId = conversation.Id,
+            OdosielatelId = userId,
+            Text = model.Text!.Trim(),
+            DatumOdoslania = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync(cancellationToken);
+
+        TempData["CommunicationSuccess"] = T("Odpoveď bola odoslaná.");
+        return RedirectToRoute("User", new { section = "komunikacia", conversationId = conversation.Id });
+    }
+
+    private static List<Konverzacia> OrderConversations(List<Konverzacia> conversations) =>
+        conversations
+            .OrderByDescending(conversation => conversation.Spravy
+                .Select(message => message.DatumOdoslania)
+                .DefaultIfEmpty(conversation.DatumVytvorenia)
+                .Max())
+            .ThenByDescending(conversation => conversation.Id)
+            .ToList();
+
+    private static void ValidateConversationInput(NewConversationViewModel model,
+        Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary modelState)
+    {
+        if (string.IsNullOrWhiteSpace(model.Nazov))
+            modelState.AddModelError(nameof(model.Nazov), T("Zadajte názov konverzácie."));
+        else if (model.Nazov.Trim().Length > 160)
+            modelState.AddModelError(nameof(model.Nazov), T("Názov konverzácie môže mať najviac 160 znakov."));
+
+        ValidateMessageInput(model.Text, modelState);
+    }
+
+    private static bool ValidateMessageInput(string? text,
+        Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary modelState)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            modelState.AddModelError(nameof(ReplyToConversationViewModel.Text), T("Zadajte správu."));
+            return false;
+        }
+
+        if (text.Trim().Length > 10000)
+        {
+            modelState.AddModelError(nameof(ReplyToConversationViewModel.Text), T("Správa môže mať najviac 10 000 znakov."));
+            return false;
+        }
+
+        return true;
     }
 
     [HttpGet("/user/servis/ziadost", Name = "UserServiceRequest")]
