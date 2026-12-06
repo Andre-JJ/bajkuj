@@ -85,6 +85,23 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
             return View("~/Views/Admin/najomcovia.cshtml", tenants);
         }
 
+        if (section == "crm")
+        {
+            var userRoleIdQuery = db.Roles.AsNoTracking()
+                .Where(role => role.Name == RoleSeeder.Roles.User)
+                .Select(role => role.Id);
+            var contacts = await db.Users.AsNoTracking()
+                .Where(user => db.UserRoles.Any(userRole =>
+                    userRole.UserId == user.Id && userRoleIdQuery.Contains(userRole.RoleId)))
+                .Include(user => user.Prenajmy).ThenInclude(rental => rental.Bicykel)
+                .Include(user => user.Prenajmy).ThenInclude(rental => rental.Zmluva)
+                .OrderBy(user => user.Priezvisko)
+                .ThenBy(user => user.Meno)
+                .ToListAsync(cancellationToken);
+
+            return View("~/Views/Admin/crm.cshtml", contacts);
+        }
+
         if (section == "platby")
         {
             var payments = await db.Platby.AsNoTracking()

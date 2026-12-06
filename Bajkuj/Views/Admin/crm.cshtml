@@ -1,29 +1,63 @@
+@model IReadOnlyList<ApplicationUser>
+
 @{
     ViewData["Title"] = T("CRM") + " – Bajkuj v meste";
-    var contacts = new[]
-    {
-        new { Name = "Eva Malá", Email = "eva.mala@example.com", Stage = "Nový kontakt", Interest = "Mestský bicykel na dochádzanie", Note = "Zaujíma ju mesačný prenájom od decembra.", Next = "Poslať ponuku na Kellys Avenue 30." },
-        new { Name = "Jana Nováková", Email = "jana.novakova@example.com", Stage = "Čaká na podpis", Interest = "Rezervácia bicykla BK-046", Note = "Zmluva ZML-2025-043 je pripravená na podpis.", Next = "Potvrdiť termín prevzatia bicykla." },
-        new { Name = "Peter Kováč", Email = "peter.kovac@example.com", Stage = "Aktívny nájomca", Interest = "Prenájom bicykla BK-023", Note = "Dohodnuté vrátenie na výdajnom mieste.", Next = "Overiť úhradu P-1051 pri vrátení." }
-    };
 }
 <div class="intro"><h1>CRM</h1><p>@T("Kontakty a ďalšie kroky od prvého dopytu po aktívny prenájom")</p></div>
 <div class="filter-bar">
     <label for="crm-filter">@T("Fáza kontaktu")</label>
     <select id="crm-filter" data-filter="crm-contacts">
-        <option value="">@T("Všetky kontakty")</option><option value="Nový kontakt">@T("Nový kontakt")</option><option value="Čaká na podpis">@T("Čaká na podpis")</option><option value="Aktívny nájomca">@T("Aktívny nájomca")</option>
+        <option value="">@T("Všetky kontakty")</option>
     </select>
+    <div class="preview-form crm-search">
+        <label for="crm-search">@T("Hľadať kontakt")</label>
+        <input id="crm-search" type="search" data-filter-search="crm-contacts" autocomplete="off"
+               placeholder="@T("Meno, e-mail alebo telefón")">
+    </div>
 </div>
 <ul class="prototype-grid" id="crm-contacts">
-    @foreach (var contact in contacts)
+    @foreach (var contact in Model)
     {
-        <li class="panel content-panel record-card" data-filter-value="@contact.Stage">
-            <div class="record-heading"><span class="contract-status" data-status="@contact.Stage">@T(contact.Stage)</span></div>
-            <h2>@contact.Name</h2><p class="quiet">@contact.Email</p>
+        var fullName = $"{contact.Meno} {contact.Priezvisko}".Trim();
+        var displayName = string.IsNullOrWhiteSpace(fullName) ? contact.Email ?? "—" : fullName;
+        var searchText = string.Join(" ", new[]
+        {
+            contact.Meno,
+            contact.Priezvisko,
+            contact.Email,
+            contact.PhoneNumber
+        }.Where(value => !string.IsNullOrWhiteSpace(value)));
+        var activeRentals = contact.Prenajmy.Count(rental => rental.Stav == "PRENAJATY");
+
+        <li class="panel content-panel record-card" data-filter-value="" data-search-value="@searchText">
+            <div class="record-heading"><span class="contract-status">@T("Aktívne prenájmy: {0}", activeRentals)</span></div>
+            <h2>@displayName</h2>
+            <p class="quiet">@T("E-mail"): @(contact.Email ?? "—")</p>
+            @if (!string.IsNullOrWhiteSpace(contact.PhoneNumber))
+            {
+                <p class="quiet">@T("Telefón"): @contact.PhoneNumber</p>
+            }
             <dl class="preview-facts">
-                <div><dt>@T("Záujem")</dt><dd>@T(contact.Interest)</dd></div>
-                <div><dt>@T("Posledná poznámka")</dt><dd>@T(contact.Note)</dd></div>
-                <div><dt>@T("Ďalší krok")</dt><dd>@T(contact.Next)</dd></div>
+                @foreach (var rental in contact.Prenajmy
+                    .OrderByDescending(rental => rental.DatumOd)
+                    .ThenByDescending(rental => rental.Id))
+                {
+                    var bicycleIdentifier = $"BK-{rental.Bicykel.CisloBicykla:D3}";
+                    var rentalStatus = rental.Stav switch
+                    {
+                        "PRENAJATY" => "Aktívna",
+                        "CAKA" => "Čaká na schválenie",
+                        _ => string.IsNullOrWhiteSpace(rental.Stav) ? "—" : rental.Stav
+                    };
+                    var rentalTitle = string.IsNullOrWhiteSpace(rental.Zmluva?.CisloZmluvy)
+                        ? T("Prenájom bicykla {0}", bicycleIdentifier)
+                        : rental.Zmluva.CisloZmluvy;
+
+                    <div>
+                        <dt>@rentalTitle</dt>
+                        <dd>@rental.Bicykel.Model · @bicycleIdentifier · @T("Stav prenájmu"): @T(rentalStatus) · @rental.DatumOd.ToString("d") – @(rental.DatumDo?.ToString("d") ?? "—")</dd>
+                    </div>
+                }
             </dl>
         </li>
     }
