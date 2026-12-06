@@ -248,3 +248,30 @@ document.querySelectorAll("select[data-filter]").forEach((select) => {
     search?.addEventListener("input", updateFilter);
     updateFilter();
 });
+
+const filterSelects = [...document.querySelectorAll("select[data-filter]")];
+document.querySelectorAll("input[data-filter-search]").forEach((search) => {
+    const hasSelectFilter = filterSelects.some((select) => select.dataset.filter === search.dataset.filterSearch);
+    if (hasSelectFilter) return;
+
+    const container = document.getElementById(search.dataset.filterSearch);
+    if (!container) return;
+
+    const empty = search.dataset.empty && document.getElementById(search.dataset.empty);
+    const rows = [...container.querySelectorAll("[data-search-value]")];
+
+    function updateSearch() {
+        const query = search.value.trim().toLocaleLowerCase();
+
+        rows.forEach((row) => {
+            row.hidden = !!query && !(row.dataset.searchValue ?? "").toLocaleLowerCase().includes(query);
+        });
+
+        if (empty) {
+            empty.hidden = rows.some((row) => !row.hidden);
+        }
+    }
+
+    search.addEventListener("input", updateSearch);
+    updateSearch();
+});

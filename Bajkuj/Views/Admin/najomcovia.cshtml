@@ -4,7 +4,14 @@
     ViewData["Title"] = T("Nájomcovia") + " – Bajkuj v meste";
 }
 <div class="intro"><h1>@T("Nájomcovia")</h1><p>@T("Aktívne prenájmy a história podľa nájomcu")</p></div>
-<div class="preview-stack">
+<div class="filter-bar">
+    <div class="preview-form crm-search">
+        <label for="tenant-search">@T("Hľadať")</label>
+        <input id="tenant-search" type="search" data-filter-search="tenant-records" autocomplete="off"
+               placeholder="@T("Meno, e-mail alebo telefón")">
+    </div>
+</div>
+<div class="preview-stack" id="tenant-records">
     @foreach (var tenant in Model)
     {
         var tenantName = $"{tenant.Meno} {tenant.Priezvisko}".Trim();
@@ -13,8 +20,25 @@
             tenantName = tenant.Email ?? "—";
         }
         var activeRentals = tenant.Prenajmy.Count(rental => rental.Stav == "PRENAJATY");
+        var searchText = string.Join(" ", new[]
+        {
+            tenant.Meno,
+            tenant.Priezvisko,
+            tenant.Email,
+            tenant.PhoneNumber
+        }.Concat(tenant.Prenajmy.SelectMany(rental => new[]
+        {
+            rental.Id.ToString(),
+            rental.Stav,
+            rental.Bicykel.Model,
+            rental.Bicykel.CisloBicykla.ToString(),
+            $"BK-{rental.Bicykel.CisloBicykla:D3}",
+            rental.Zmluva?.CisloZmluvy,
+            rental.DatumOd.ToString("d"),
+            rental.DatumDo?.ToString("d")
+        })).Where(value => !string.IsNullOrWhiteSpace(value)));
 
-        <details class="panel disclosure">
+        <details class="panel disclosure" data-search-value="@searchText">
             <summary>@tenantName <span class="contract-status">@T("{0} aktívnych", activeRentals)</span></summary>
             <div class="disclosure-body">
                 <dl class="preview-facts">
