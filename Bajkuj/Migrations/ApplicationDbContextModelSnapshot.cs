@@ -151,6 +151,71 @@ namespace Bajkuj.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Bajkuj.Models.Hodnotenie", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("DatumOdoslania")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Komentar")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Tema")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "DatumOdoslania");
+
+                    b.ToTable("Hodnotenia", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Hodnotenie_Rating", "Rating >= 1 AND Rating <= 5");
+                        });
+                });
+
+            modelBuilder.Entity("Bajkuj.Models.Konverzacia", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("DatumVytvorenia")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Nazov")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("varchar(160)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Konverzacie");
+                });
+
             modelBuilder.Entity("Bajkuj.Models.Platba", b =>
                 {
                     b.Property<int>("Id")
@@ -234,6 +299,9 @@ namespace Bajkuj.Migrations
                     b.Property<int>("BicykelId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("DatumRozhodnutia")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<DateTime?>("DatumServisu")
                         .HasColumnType("datetime(6)");
 
@@ -244,14 +312,53 @@ namespace Bajkuj.Migrations
                     b.Property<string>("Popis")
                         .HasColumnType("longtext");
 
+                    b.Property<string>("SpravaAdmina")
+                        .HasColumnType("longtext");
+
                     b.Property<string>("Stav")
                         .HasColumnType("longtext");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("varchar(255)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("BicykelId");
 
+                    b.HasIndex("UserId");
+
                     b.ToTable("Servisy");
+                });
+
+            modelBuilder.Entity("Bajkuj.Models.SpravaKonverzacie", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("DatumOdoslania")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("KonverzaciaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OdosielatelId")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OdosielatelId");
+
+                    b.HasIndex("KonverzaciaId", "DatumOdoslania");
+
+                    b.ToTable("SpravyKonverzacie");
                 });
 
             modelBuilder.Entity("Bajkuj.Models.Zmluva", b =>
@@ -427,6 +534,28 @@ namespace Bajkuj.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Bajkuj.Models.Hodnotenie", b =>
+                {
+                    b.HasOne("Bajkuj.Models.ApplicationUser", "Pouzivatel")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Pouzivatel");
+                });
+
+            modelBuilder.Entity("Bajkuj.Models.Konverzacia", b =>
+                {
+                    b.HasOne("Bajkuj.Models.ApplicationUser", "Pouzivatel")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Pouzivatel");
+                });
+
             modelBuilder.Entity("Bajkuj.Models.Platba", b =>
                 {
                     b.HasOne("Bajkuj.Models.Prenajom", "Prenajom")
@@ -465,7 +594,32 @@ namespace Bajkuj.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Bajkuj.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId");
+
                     b.Navigation("Bicykel");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Bajkuj.Models.SpravaKonverzacie", b =>
+                {
+                    b.HasOne("Bajkuj.Models.Konverzacia", "Konverzacia")
+                        .WithMany("Spravy")
+                        .HasForeignKey("KonverzaciaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Bajkuj.Models.ApplicationUser", "Odosielatel")
+                        .WithMany()
+                        .HasForeignKey("OdosielatelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Konverzacia");
+
+                    b.Navigation("Odosielatel");
                 });
 
             modelBuilder.Entity("Bajkuj.Models.Zmluva", b =>
@@ -533,6 +687,11 @@ namespace Bajkuj.Migrations
             modelBuilder.Entity("Bajkuj.Models.ApplicationUser", b =>
                 {
                     b.Navigation("Prenajmy");
+                });
+
+            modelBuilder.Entity("Bajkuj.Models.Konverzacia", b =>
+                {
+                    b.Navigation("Spravy");
                 });
 
             modelBuilder.Entity("Bajkuj.Models.Prenajom", b =>

@@ -1,5 +1,69 @@
+@model IReadOnlyList<Servis>
+
 @{
     ViewData["Title"] = T("Servis") + " – Bajkuj v meste";
+    var pendingStatus = "Čaká na schválenie";
 }
 
-<partial name="_PrototypeService" />
+<div class="intro"><h1>@T("Servis")</h1><p>@T("Stav servisných požiadaviek a ďalšie kroky")</p></div>
+@if (ViewData["ServiceDecisionSuccess"] is string successMessage)
+{
+    <p class="rental-notice" role="status">@successMessage</p>
+}
+@if (ViewData["ServiceDecisionError"] is string errorMessage)
+{
+    <p class="rental-notice" role="alert">@errorMessage</p>
+}
+<div class="filter-bar">
+    <label for="service-filter">@T("Stav")</label>
+    <select id="service-filter" data-filter="service-requests" data-empty="service-empty">
+        <option value="">@T("Všetky požiadavky")</option>
+        <option value="open">@T("Otvorené požiadavky")</option>
+        <option value="resolved">@T("Vyriešené požiadavky")</option>
+    </select>
+</div>
+<ul class="prototype-grid" id="service-requests">
+    @foreach (var service in Model)
+    {
+        var isResolved = service.Stav is "Vyriešená" or "Zamietnutá";
+        var filterValue = isResolved ? "resolved" : "open";
+        var bicycle = string.IsNullOrWhiteSpace(service.Bicykel.Model)
+            ? $"#{service.Bicykel.CisloBicykla}"
+            : $"{service.Bicykel.Model} · #{service.Bicykel.CisloBicykla}";
+        var requesterName = service.User is null
+            ? "—"
+            : $"{service.User.Meno} {service.User.Priezvisko}".Trim();
+        if (string.IsNullOrWhiteSpace(requesterName) && service.User is not null)
+        {
+            requesterName = service.User.Email ?? "—";
+        }
+
+        <li class="panel content-panel record-card" data-filter-value="@filterValue">
+            <div class="record-heading"><span class="quiet">#@service.Id</span><span class="contract-status" data-status="@(service.Stav ?? "")">@T(service.Stav ?? "—")</span></div>
+            <p>@T("Používateľ"): <strong>@requesterName</strong></p>
+            <h2>@(string.IsNullOrWhiteSpace(service.Popis) ? "—" : service.Popis)</h2>
+            <p><strong>@bicycle</strong></p>
+            <p>@T("Dátum servisu"): @(service.DatumServisu?.ToString("d") ?? "—")</p>
+            @if (service.DatumRozhodnutia.HasValue)
+            {
+                <p>@T("Dátum rozhodnutia"): @service.DatumRozhodnutia.Value.ToString("d")</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(service.SpravaAdmina))
+            {
+                <blockquote><strong>@T("Odpoveď administrátora")</strong><p>@service.SpravaAdmina</p></blockquote>
+            }
+            @if (service.Stav == pendingStatus)
+            {
+                <form class="preview-form" asp-controller="Admin" asp-action="DecideService" asp-route-id="@service.Id" method="post">
+                    <label for="service-response-@service.Id">@T("Odpoveď administrátora")</label>
+                    <textarea id="service-response-@service.Id" name="response" rows="3" required></textarea>
+                    <div class="preview-links">
+                        <button type="submit" name="decision" value="approve">@T("Schváliť")</button>
+                        <button type="submit" name="decision" value="reject">@T("Zamietnuť")</button>
+                    </div>
+                </form>
+            }
+        </li>
+    }
+</ul>
+<p id="service-empty" class="quiet" hidden>@T("Pre vybraný stav sa nenašli žiadne požiadavky.")</p>
