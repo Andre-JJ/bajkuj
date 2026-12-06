@@ -548,6 +548,7 @@ public static partial class AppText
         ["Hľadať kontakt"] = "Search contacts",
         ["Hľadať záujemcov"] = "Search applicants",
         ["Meno, e-mail alebo telefón"] = "Name, email or phone",
+        ["Číslo platby, zmluva alebo nájomca"] = "Payment ID, contract or renter",
         ["Bicykel, opis alebo používateľ"] = "Bike, description or user",
         ["Konverzácia, používateľ alebo správa"] = "Conversation, user or message",
         ["Používateľ, téma alebo text"] = "User, topic or text",

@@ -37,6 +37,11 @@
             <option value="@status.FilterValue">@T(status.Status)</option>
         }
     </select>
+    <div class="preview-form crm-search">
+        <label for="payment-search">@T("Hľadať")</label>
+        <input id="payment-search" type="search" data-filter-search="payment-rows" autocomplete="off"
+               placeholder="@T("Číslo platby, zmluva alebo nájomca")">
+    </div>
 </div>
 <section class="panel content-panel">
     <div class="table-wrap" tabindex="0" role="region" aria-label="@T("Prehľad platieb")">
@@ -61,8 +66,27 @@
                             : contract.CisloZmluvy;
                     var displayStatus = string.IsNullOrWhiteSpace(payment.Stav) ? "—" : T(payment.Stav);
                     var displayMethod = string.IsNullOrWhiteSpace(payment.SposobPlatby) ? "—" : T(payment.SposobPlatby);
+                    var paymentDate = payment.DatumPlatby?.ToString("d");
+                    var searchText = string.Join(" ", new[]
+                    {
+                        $"#{payment.Id}",
+                        payment.Id.ToString(),
+                        contractNumber,
+                        payment.Prenajom.User.Meno,
+                        payment.Prenajom.User.Priezvisko,
+                        payment.Prenajom.User.Email,
+                        payment.Prenajom.User.PhoneNumber,
+                        tenantName,
+                        payment.SposobPlatby,
+                        displayMethod,
+                        payment.Stav,
+                        displayStatus,
+                        payment.Suma.ToString(),
+                        PrototypeOperations.Money(payment.Suma),
+                        paymentDate
+                    }.Where(value => !string.IsNullOrWhiteSpace(value)));
 
-                    <tr data-filter-value="@statusFilter">
+                    <tr data-filter-value="@statusFilter" data-search-value="@searchText">
                         <td>#@payment.Id</td>
                         @if (isAdmin)
                         {
@@ -70,7 +94,7 @@
                         }
                         <td>@contractNumber</td>
                         <td>—</td>
-                        <td>@(payment.DatumPlatby?.ToString("d") ?? "—")</td>
+                        <td>@(paymentDate ?? "—")</td>
                         <td>@displayMethod</td>
                         <td>@PrototypeOperations.Money(payment.Suma)</td>
                         <td><span class="contract-status" data-status="@(payment.Stav ?? "")">@displayStatus</span></td>
