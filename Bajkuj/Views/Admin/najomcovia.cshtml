@@ -1,20 +1,42 @@
+@model IReadOnlyList<ApplicationUser>
+
 @{
     ViewData["Title"] = T("Nájomcovia") + " – Bajkuj v meste";
-    var tenants = PrototypeContract.CreateMockContracts()
-        .Where(contract => contract.Status == "Aktívna" || contract.Status == "Ukončená")
-        .GroupBy(contract => contract.TenantId);
 }
 <div class="intro"><h1>@T("Nájomcovia")</h1><p>@T("Aktívne prenájmy a história podľa nájomcu")</p></div>
 <div class="preview-stack">
-    @foreach (var tenant in tenants)
+    @foreach (var tenant in Model)
     {
+        var tenantName = $"{tenant.Meno} {tenant.Priezvisko}".Trim();
+        if (string.IsNullOrWhiteSpace(tenantName))
+        {
+            tenantName = tenant.Email ?? "—";
+        }
+        var activeRentals = tenant.Prenajmy.Count(rental => rental.Stav == "PRENAJATY");
+
         <details class="panel disclosure">
-            <summary>@tenant.First().Tenant <span class="contract-status">@T("{0} aktívnych", tenant.Count(contract => contract.Status == "Aktívna"))</span></summary>
+            <summary>@tenantName <span class="contract-status">@T("{0} aktívnych", activeRentals)</span></summary>
             <div class="disclosure-body">
                 <dl class="preview-facts">
-                    @foreach (var contract in tenant.OrderByDescending(contract => contract.Start))
+                    @foreach (var rental in tenant.Prenajmy
+                        .OrderByDescending(rental => rental.DatumOd)
+                        .ThenByDescending(rental => rental.Id))
                     {
-                        <div><dt>@contract.Number · @T(contract.Status)</dt><dd>@contract.Bicycle · @contract.Start.ToString("d") – @contract.End.ToString("d")</dd></div>
+                        var bicycle = $"BK-{rental.Bicykel.CisloBicykla:D3}";
+                        var rentalIdentifier = string.IsNullOrWhiteSpace(rental.Zmluva?.CisloZmluvy)
+                            ? $"#{rental.Id}"
+                            : rental.Zmluva.CisloZmluvy;
+                        var status = rental.Stav switch
+                        {
+                            "PRENAJATY" => "Aktívna",
+                            "CAKA" => "Čaká na schválenie",
+                            _ => string.IsNullOrWhiteSpace(rental.Stav) ? "—" : rental.Stav
+                        };
+
+                        <div>
+                            <dt>@rentalIdentifier · @T(status)</dt>
+                            <dd>@bicycle · @rental.DatumOd.ToString("d") – @(rental.DatumDo?.ToString("d") ?? "—")</dd>
+                        </div>
                     }
                 </dl>
             </div>

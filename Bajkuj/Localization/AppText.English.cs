@@ -39,6 +39,7 @@ public static partial class AppText
         ["Ďalší krok"] = "Next step",
         ["Dátum konca"] = "End date",
         ["Dátum pridania"] = "Date added",
+        ["Dátum platby"] = "Payment date",
         ["Dátum odoslania"] = "Submitted at",
         ["Dátum servisu"] = "Service date",
         ["Dátum rozhodnutia"] = "Decision date",

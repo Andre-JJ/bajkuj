@@ -67,6 +67,35 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
             return View("~/Views/Admin/zmluvy.cshtml", contracts);
         }
 
+        if (section == "najomcovia")
+        {
+            var userRoleIdQuery = db.Roles.AsNoTracking()
+                .Where(role => role.Name == RoleSeeder.Roles.User)
+                .Select(role => role.Id);
+            var tenants = await db.Users.AsNoTracking()
+                .Where(user => db.UserRoles.Any(userRole =>
+                    userRole.UserId == user.Id && userRoleIdQuery.Contains(userRole.RoleId)))
+                .Where(user => user.Prenajmy.Any())
+                .Include(user => user.Prenajmy).ThenInclude(rental => rental.Bicykel)
+                .Include(user => user.Prenajmy).ThenInclude(rental => rental.Zmluva)
+                .OrderBy(user => user.Priezvisko)
+                .ThenBy(user => user.Meno)
+                .ToListAsync(cancellationToken);
+
+            return View("~/Views/Admin/najomcovia.cshtml", tenants);
+        }
+
+        if (section == "platby")
+        {
+            var payments = await db.Platby.AsNoTracking()
+                .Include(payment => payment.Prenajom).ThenInclude(rental => rental.User)
+                .Include(payment => payment.Prenajom).ThenInclude(rental => rental.Zmluva)
+                .OrderByDescending(payment => payment.DatumPlatby)
+                .ThenByDescending(payment => payment.Id)
+                .ToListAsync(cancellationToken);
+            return View("~/Views/Admin/platby.cshtml", payments);
+        }
+
         if (section == "zaujemcovia")
         {
             var userRoleIdQuery = db.Roles.AsNoTracking()
