@@ -32,6 +32,11 @@
             <option value="@awaitingReply">@T(awaitingReply)</option>
             <option value="@replied">@T("Zodpovedané správy")</option>
         </select>
+        <div class="preview-form crm-search">
+            <label for="message-search">@T("Hľadať")</label>
+            <input id="message-search" type="search" data-filter-search="message-conversations" autocomplete="off"
+                   placeholder="@T("Konverzácia, používateľ alebo správa")">
+        </div>
     </div>
 }
 <div class="preview-stack" id="message-conversations">
@@ -56,8 +61,26 @@
             {
                 ownerName = conversation.Pouzivatel.Email ?? "—";
             }
+            var searchText = string.Join(" ", new string?[]
+            {
+                conversation.Nazov,
+                conversation.Pouzivatel.Meno,
+                conversation.Pouzivatel.Priezvisko,
+                conversation.Pouzivatel.Email,
+                conversation.Pouzivatel.PhoneNumber,
+                ownerName
+            }.Concat(orderedMessages.SelectMany(message => new string?[]
+            {
+                message.Text,
+                message.Odosielatel.Meno,
+                message.Odosielatel.Priezvisko,
+                message.Odosielatel.Email,
+                message.Odosielatel.PhoneNumber,
+                DateTime.SpecifyKind(message.DatumOdoslania, DateTimeKind.Utc)
+                    .ToLocalTime().ToString("g", CultureInfo.CurrentCulture)
+            })).Where(value => !string.IsNullOrWhiteSpace(value)));
 
-            <details class="panel disclosure" data-filter-value="@(isAdmin ? status : null)" open="@(selectedConversationId == conversation.Id)">
+            <details class="panel disclosure" data-filter-value="@(isAdmin ? status : null)" data-search-value="@(isAdmin ? searchText : null)" open="@(selectedConversationId == conversation.Id)">
                 <summary>
                     @conversation.Nazov
                     @if (isAdmin)

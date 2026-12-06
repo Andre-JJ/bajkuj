@@ -2,9 +2,51 @@
 
 @{
     ViewData["Title"] = T("Zmluvy") + " – Bajkuj v meste";
+    var searchableContracts = Model.Select(contract =>
+    {
+        var tenantName = $"{contract.Prenajom.User.Meno} {contract.Prenajom.User.Priezvisko}".Trim();
+        var contractNumber = string.IsNullOrWhiteSpace(contract.CisloZmluvy)
+            ? $"Zmluva #{contract.Id}"
+            : contract.CisloZmluvy;
+        var values = new List<string?>
+        {
+            contractNumber,
+            tenantName,
+            contract.Prenajom.Bicykel.Model,
+            contract.Prenajom.Bicykel.CisloBicykla.ToString(),
+            $"BK-{contract.Prenajom.Bicykel.CisloBicykla:D3}",
+            contract.Prenajom.DatumOd.ToString("d"),
+            contract.Prenajom.DatumDo?.ToString("d"),
+            contract.DatumVytvorenia?.ToString("d"),
+            contract.DatumPodpisu?.ToString("d"),
+            contract.Stav
+        };
+        values.AddRange(contract.Prenajom.Platby.SelectMany(payment => new string?[]
+        {
+            payment.Id.ToString(),
+            payment.Suma.ToString(),
+            payment.Stav,
+            payment.SposobPlatby,
+            payment.DatumPlatby?.ToString("d")
+        }));
+
+        return new
+        {
+            Contract = contract,
+            SearchText = string.Join(" ", values.Where(value => !string.IsNullOrWhiteSpace(value)))
+        };
+    }).ToList();
 }
 
 <div class="intro"><h1 id="contracts-heading">@T("Zmluvy")</h1></div>
+<div class="filter-bar">
+    <div class="preview-form crm-search">
+        <label for="contracts-search">@T("Hľadať")</label>
+        <input id="contracts-search" type="search" data-filter-search="contracts-search-results" autocomplete="off"
+               placeholder="@T("Meno, číslo zmluvy alebo bicykla")">
+    </div>
+</div>
+<div id="contracts-search-results">
 <section class="panel contract-panel" aria-labelledby="contracts-heading">
     <div class="table-wrap">
         <table aria-labelledby="contracts-heading">
@@ -19,8 +61,9 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var contract in Model)
+                @foreach (var item in searchableContracts)
                 {
+                    var contract = item.Contract;
                     var number = string.IsNullOrWhiteSpace(contract.CisloZmluvy)
                         ? $"Zmluva #{contract.Id}"
                         : contract.CisloZmluvy;
@@ -28,7 +71,7 @@
                     var bicycle = string.IsNullOrWhiteSpace(contract.Prenajom.Bicykel.Model)
                         ? $"#{contract.Prenajom.Bicykel.CisloBicykla}"
                         : $"{contract.Prenajom.Bicykel.Model} · #{contract.Prenajom.Bicykel.CisloBicykla}";
-                    <tr>
+                    <tr data-search-value="@item.SearchText">
                         <th scope="row">@number</th>
                         <td>@tenant</td>
                         <td>@bicycle</td>
@@ -52,15 +95,17 @@
 </section>
 <section class="preview-stack agreement-list" aria-labelledby="agreement-heading">
     <h2 id="agreement-heading">@T("Náhľady zmlúv")</h2>
-    @foreach (var contract in Model)
+    @foreach (var item in searchableContracts)
     {
+        var contract = item.Contract;
         var number = string.IsNullOrWhiteSpace(contract.CisloZmluvy)
             ? $"Zmluva #{contract.Id}"
             : contract.CisloZmluvy;
         var tenant = $"{contract.Prenajom.User.Meno} {contract.Prenajom.User.Priezvisko}".Trim();
-        <details class="panel disclosure" id="@(string.IsNullOrWhiteSpace(contract.CisloZmluvy) ? $"contract-{contract.Id}" : contract.CisloZmluvy)">
+        <details class="panel disclosure" data-search-value="@item.SearchText" id="@(string.IsNullOrWhiteSpace(contract.CisloZmluvy) ? $"contract-{contract.Id}" : contract.CisloZmluvy)">
             <summary>@number · @tenant</summary>
             <div class="disclosure-body"><partial name="_PrototypeAgreement" model="contract" /></div>
         </details>
     }
 </section>
+</div>

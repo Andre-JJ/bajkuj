@@ -21,6 +21,11 @@
         <option value="open">@T("Otvorené požiadavky")</option>
         <option value="resolved">@T("Vyriešené požiadavky")</option>
     </select>
+    <div class="preview-form crm-search">
+        <label for="service-search">@T("Hľadať")</label>
+        <input id="service-search" type="search" data-filter-search="service-requests" autocomplete="off"
+               placeholder="@T("Bicykel, opis alebo používateľ")">
+    </div>
 </div>
 <ul class="prototype-grid" id="service-requests">
     @foreach (var service in Model)
@@ -37,8 +42,27 @@
         {
             requesterName = service.User.Email ?? "—";
         }
+        var searchText = string.Join(" ", new[]
+        {
+            service.Id.ToString(),
+            service.Stav,
+            service.Popis,
+            service.Bicykel.Model,
+            service.Bicykel.CisloBicykla.ToString(),
+            $"BK-{service.Bicykel.CisloBicykla:D3}",
+            bicycle,
+            service.User?.Meno,
+            service.User?.Priezvisko,
+            service.User?.Email,
+            service.User?.PhoneNumber,
+            requesterName,
+            service.SpravaAdmina,
+            service.DatumServisu?.ToString("d"),
+            service.DatumRozhodnutia?.ToString("d"),
+            service.Naklady?.ToString()
+        }.Where(value => !string.IsNullOrWhiteSpace(value)));
 
-        <li class="panel content-panel record-card" data-filter-value="@filterValue">
+        <li class="panel content-panel record-card" data-filter-value="@filterValue" data-search-value="@searchText">
             <div class="record-heading"><span class="quiet">#@service.Id</span><span class="contract-status" data-status="@(service.Stav ?? "")">@T(service.Stav ?? "—")</span></div>
             <p>@T("Používateľ"): <strong>@requesterName</strong></p>
             <h2>@(string.IsNullOrWhiteSpace(service.Popis) ? "—" : service.Popis)</h2>
