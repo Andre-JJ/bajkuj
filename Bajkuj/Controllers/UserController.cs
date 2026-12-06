@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using static Bajkuj.Localization.AppText;
 
 namespace Bajkuj.Controllers;
 
@@ -43,6 +44,37 @@ public class UserController(ApplicationDbContext db, UserManager<ApplicationUser
             return View("~/Views/User/zmluvy.cshtml", contracts);
         }
 
+        if (section == "platby")
+        {
+            var userId = users.GetUserId(User);
+            if (userId is null)
+                return Forbid();
+
+            var payments = await db.Platby.AsNoTracking()
+                .Where(payment => payment.Prenajom.UserId == userId)
+                .Include(payment => payment.Prenajom).ThenInclude(rental => rental.Zmluva)
+                .ToListAsync(cancellationToken);
+            return View("~/Views/User/platby.cshtml", payments);
+        }
+
+        if (section == "servis")
+        {
+            var userId = users.GetUserId(User);
+            if (userId is null)
+                return Forbid();
+
+            var services = await db.Servisy.AsNoTracking()
+                .Where(service => service.UserId == userId ||
+                    (service.UserId == null && db.Prenajmy.Any(rental =>
+                        rental.UserId == userId && rental.BicykelId == service.BicykelId)))
+                .Include(service => service.Bicykel)
+                .OrderByDescending(service => service.Id)
+                .ToListAsync(cancellationToken);
+
+            ViewData["ServiceRequestSuccess"] = TempData["ServiceRequestSuccess"];
+            return View("~/Views/User/servis.cshtml", services);
+        }
+
         if (section == "index")
         {
             var userId = users.GetUserId(User);
@@ -54,6 +86,65 @@ public class UserController(ApplicationDbContext db, UserManager<ApplicationUser
 
         return View($"~/Views/User/{section}.cshtml");
     }
+
+    [HttpGet("/user/servis/ziadost", Name = "UserServiceRequest")]
+    public async Task<IActionResult> ServiceRequest(CancellationToken cancellationToken)
+    {
+        var userId = users.GetUserId(User);
+        if (userId is null)
+            return Forbid();
+
+        ViewData["PrototypeRole"] = "user";
+        ViewData["PrototypeSection"] = "servis";
+        ViewData["EligibleServiceBikes"] = await GetEligibleServiceBikesAsync(userId, cancellationToken);
+        return View("~/Views/User/servis-ziadost.cshtml", new ServiceRequestViewModel());
+    }
+
+    [HttpPost("/user/servis/ziadost", Name = "SubmitUserServiceRequest")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SubmitServiceRequest(ServiceRequestViewModel model,
+        CancellationToken cancellationToken)
+    {
+        var userId = users.GetUserId(User);
+        if (userId is null)
+            return Forbid();
+
+        var eligibleBikes = await GetEligibleServiceBikesAsync(userId, cancellationToken);
+        ViewData["PrototypeRole"] = "user";
+        ViewData["PrototypeSection"] = "servis";
+        ViewData["EligibleServiceBikes"] = eligibleBikes;
+
+        if (model.BicykelId is null)
+            ModelState.AddModelError(nameof(model.BicykelId), T("Vyberte bicykel."));
+        else if (eligibleBikes.All(bike => bike.Id != model.BicykelId.Value))
+            return Forbid();
+
+        if (string.IsNullOrWhiteSpace(model.Popis))
+            ModelState.AddModelError(nameof(model.Popis), T("Popíšte dôvod požiadavky na servis."));
+
+        if (!ModelState.IsValid)
+            return View("~/Views/User/servis-ziadost.cshtml", model);
+
+        var service = new Servis
+        {
+            BicykelId = model.BicykelId!.Value,
+            UserId = userId,
+            Popis = model.Popis!.Trim(),
+            Stav = "Čaká na schválenie"
+        };
+        db.Servisy.Add(service);
+        await db.SaveChangesAsync(cancellationToken);
+
+        TempData["ServiceRequestSuccess"] = T("Žiadosť o servis bola odoslaná na schválenie.");
+        return RedirectToRoute("User", new { section = "servis" });
+    }
+
+    private Task<List<Bicykel>> GetEligibleServiceBikesAsync(string userId, CancellationToken cancellationToken) =>
+        db.Bicykle.AsNoTracking()
+            .Where(bike => db.Prenajmy.Any(rental =>
+                rental.UserId == userId && rental.BicykelId == bike.Id))
+            .OrderBy(bike => bike.CisloBicykla)
+            .ToListAsync(cancellationToken);
 
     [HttpGet("/bicykle/{id:int}/prenajat", Name = "rent-bike")]
     public Task<IActionResult> Rent(int id, DateTime? startDate, CancellationToken cancellationToken) =>

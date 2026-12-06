@@ -1,5 +1,82 @@
+@model IReadOnlyList<Servis>
+
 @{
     ViewData["Title"] = T("Servis") + " – Bajkuj v meste";
+    var currentServices = Model.Where(service => service.Stav is not ("Vyriešená" or "Zamietnutá")).ToList();
+    var serviceHistory = Model.Where(service => service.Stav is "Vyriešená" or "Zamietnutá").ToList();
 }
 
-<partial name="_PrototypeService" />
+<div class="record-heading">
+    <div class="intro"><h1>@T("Servis")</h1><p>@T("Priebeh servisu vašich bicyklov")</p></div>
+    <a class="preview-action" asp-route="UserServiceRequest">@T("Požiadať o servis")</a>
+</div>
+@if (ViewData["ServiceRequestSuccess"] is string successMessage)
+{
+    <p class="rental-notice" role="status">@successMessage</p>
+}
+
+<section aria-labelledby="current-services-heading">
+    <h2 id="current-services-heading">@T("Aktuálne servisy")</h2>
+    @if (currentServices.Count == 0)
+    {
+        <p class="quiet">@T("Momentálne nemáte žiadne aktuálne servisy.")</p>
+    }
+    else
+    {
+        <ul class="prototype-grid">
+            @foreach (var service in currentServices)
+            {
+                var bicycle = string.IsNullOrWhiteSpace(service.Bicykel.Model)
+                    ? $"#{service.Bicykel.CisloBicykla}"
+                    : $"{service.Bicykel.Model} · #{service.Bicykel.CisloBicykla}";
+                <li class="panel content-panel record-card">
+                    <div class="record-heading"><span class="quiet">#@service.Id</span><span class="contract-status" data-status="@(service.Stav ?? "")">@T(service.Stav ?? "—")</span></div>
+                    <h2>@(string.IsNullOrWhiteSpace(service.Popis) ? "—" : service.Popis)</h2>
+                    <p><strong>@bicycle</strong></p>
+                    <p>@T("Dátum servisu"): @(service.DatumServisu?.ToString("d") ?? "—")</p>
+                    @if (service.DatumRozhodnutia.HasValue)
+                    {
+                        <p>@T("Dátum rozhodnutia"): @service.DatumRozhodnutia.Value.ToString("d")</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(service.SpravaAdmina))
+                    {
+                        <blockquote><strong>@T("Odpoveď administrátora")</strong><p>@service.SpravaAdmina</p></blockquote>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+<section aria-labelledby="service-history-heading">
+    <h2 id="service-history-heading">@T("História servisov")</h2>
+    @if (serviceHistory.Count == 0)
+    {
+        <p class="quiet">@T("Zatiaľ nemáte žiadnu históriu servisov.")</p>
+    }
+    else
+    {
+        <ul class="prototype-grid">
+            @foreach (var service in serviceHistory)
+            {
+                var bicycle = string.IsNullOrWhiteSpace(service.Bicykel.Model)
+                    ? $"#{service.Bicykel.CisloBicykla}"
+                    : $"{service.Bicykel.Model} · #{service.Bicykel.CisloBicykla}";
+                <li class="panel content-panel record-card">
+                    <div class="record-heading"><span class="quiet">#@service.Id</span><span class="contract-status" data-status="@(service.Stav ?? "")">@T(service.Stav ?? "—")</span></div>
+                    <h2>@(string.IsNullOrWhiteSpace(service.Popis) ? "—" : service.Popis)</h2>
+                    <p><strong>@bicycle</strong></p>
+                    <p>@T("Dátum servisu"): @(service.DatumServisu?.ToString("d") ?? "—")</p>
+                    @if (service.DatumRozhodnutia.HasValue)
+                    {
+                        <p>@T("Dátum rozhodnutia"): @service.DatumRozhodnutia.Value.ToString("d")</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(service.SpravaAdmina))
+                    {
+                        <blockquote><strong>@T("Odpoveď administrátora")</strong><p>@service.SpravaAdmina</p></blockquote>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>

@@ -1,0 +1,41 @@
+@model ServiceRequestViewModel
+
+@{
+    ViewData["Title"] = T("Žiadosť o servis") + " – Bajkuj v meste";
+    var bikes = ViewData["EligibleServiceBikes"] as IReadOnlyList<Bicykel> ?? Array.Empty<Bicykel>();
+}
+
+<div class="intro"><h1>@T("Žiadosť o servis")</h1></div>
+<section class="panel content-panel record-card">
+    @if (bikes.Count == 0)
+    {
+        <p class="quiet">@T("Nemáte bicykel prepojený s prenájmom, pre ktorý môžete požiadať o servis.")</p>
+    }
+    else
+    {
+        <form class="preview-form" asp-route="SubmitUserServiceRequest" method="post">
+            <div asp-validation-summary="All" class="text-danger"></div>
+            <label asp-for="BicykelId">@T("Bicykel")</label>
+            <select asp-for="BicykelId" required>
+                <option value="">@T("Vyberte si bicykel")</option>
+                @foreach (var bike in bikes)
+                {
+                    var bicycle = string.IsNullOrWhiteSpace(bike.Model)
+                        ? $"#{bike.CisloBicykla}"
+                        : $"{bike.Model} · #{bike.CisloBicykla}";
+                    <option value="@bike.Id">@bicycle</option>
+                }
+            </select>
+            <span asp-validation-for="BicykelId" class="text-danger"></span>
+
+            <label asp-for="Popis">@T("Popíšte dôvod požiadavky na servis")</label>
+            <textarea asp-for="Popis" rows="5" required></textarea>
+            <span asp-validation-for="Popis" class="text-danger"></span>
+
+            <div class="preview-links">
+                <button type="submit" class="preview-action">@T("Odoslať žiadosť")</button>
+                <a asp-route="User" asp-route-section="servis">@T("Späť na servis")</a>
+            </div>
+        </form>
+    }
+</section>

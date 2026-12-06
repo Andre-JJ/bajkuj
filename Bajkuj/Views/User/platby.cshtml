@@ -1,5 +1,72 @@
+@model IReadOnlyList<Platba>
+
 @{
     ViewData["Title"] = T("Platby") + " – Bajkuj v meste";
+    var statusOptions = Model
+        .Where(payment => !string.IsNullOrWhiteSpace(payment.Stav))
+        .Select(payment => payment.Stav!)
+        .Distinct(StringComparer.Ordinal)
+        .OrderBy(status => status, StringComparer.Ordinal)
+        .Select((status, index) => new { Status = status, FilterValue = $"payment-status-{index}" })
+        .ToList();
+    const string emptyStatusFilter = "payment-status-empty";
+    var hasEmptyStatus = Model.Any(payment => string.IsNullOrWhiteSpace(payment.Stav));
+
+    // Payment status meanings have not been confirmed from stored records yet.
+    const decimal paidTotal = 0m;
+    const decimal pendingTotal = 0m;
+    const decimal overdueTotal = 0m;
 }
 
-<partial name="_PrototypePayments" />
+<div class="intro"><h1>@T("Platby")</h1><p>@T("Vaše úhrady a najbližšie splatnosti")</p></div>
+<div class="prototype-grid metric-grid">
+    <div class="panel content-panel metric"><span>@T("Uhradená")</span><strong>@PrototypeOperations.Money(paidTotal)</strong></div>
+    <div class="panel content-panel metric"><span>@T("Čaká na úhradu")</span><strong>@PrototypeOperations.Money(pendingTotal)</strong></div>
+    <div class="panel content-panel metric"><span>@T("Po splatnosti")</span><strong>@PrototypeOperations.Money(overdueTotal)</strong></div>
+</div>
+<div class="filter-bar">
+    <label for="payment-filter">@T("Stav platby")</label>
+    <select id="payment-filter" data-filter="payment-rows" data-empty="payment-empty">
+        <option value="">@T("Všetky platby")</option>
+        @if (hasEmptyStatus)
+        {
+            <option value="@emptyStatusFilter">—</option>
+        }
+        @foreach (var status in statusOptions)
+        {
+            <option value="@status.FilterValue">@T(status.Status)</option>
+        }
+    </select>
+</div>
+<section class="panel content-panel">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="@T("Prehľad platieb")">
+        <table class="preview-table">
+            <thead><tr><th scope="col">@T("Platba")</th><th scope="col">@T("Zmluva")</th><th scope="col">@T("Splatnosť")</th><th scope="col">@T("Spôsob")</th><th scope="col">@T("Suma")</th><th scope="col">@T("Stav")</th></tr></thead>
+            <tbody id="payment-rows">
+                @foreach (var payment in Model)
+                {
+                    var statusFilter = string.IsNullOrWhiteSpace(payment.Stav)
+                        ? emptyStatusFilter
+                        : statusOptions.Single(status => string.Equals(status.Status, payment.Stav, StringComparison.Ordinal)).FilterValue;
+                    var contract = payment.Prenajom.Zmluva;
+                    var contractNumber = contract is null
+                        ? "—"
+                        : string.IsNullOrWhiteSpace(contract.CisloZmluvy)
+                            ? $"{T("Zmluva")} #{contract.Id}"
+                            : contract.CisloZmluvy;
+                    var displayStatus = string.IsNullOrWhiteSpace(payment.Stav) ? "—" : T(payment.Stav);
+                    var displayMethod = string.IsNullOrWhiteSpace(payment.SposobPlatby) ? "—" : T(payment.SposobPlatby);
+                    <tr data-filter-value="@statusFilter">
+                        <td>#@payment.Id</td>
+                        <td>@contractNumber</td>
+                        <td>—</td>
+                        <td>@displayMethod</td>
+                        <td>@PrototypeOperations.Money(payment.Suma)</td>
+                        <td><span class="contract-status" data-status="@(payment.Stav ?? "")">@displayStatus</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p id="payment-empty" class="quiet" hidden>@T("V tomto stave nie sú žiadne platby.")</p>
+</section>

@@ -234,6 +234,9 @@ namespace Bajkuj.Migrations
                     b.Property<int>("BicykelId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("DatumRozhodnutia")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<DateTime?>("DatumServisu")
                         .HasColumnType("datetime(6)");
 
@@ -247,9 +250,17 @@ namespace Bajkuj.Migrations
                     b.Property<string>("Stav")
                         .HasColumnType("longtext");
 
+                    b.Property<string>("SpravaAdmina")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("varchar(255)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BicykelId");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("Servisy");
                 });
@@ -465,7 +476,13 @@ namespace Bajkuj.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Bajkuj.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId");
+
                     b.Navigation("Bicykel");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Bajkuj.Models.Zmluva", b =>

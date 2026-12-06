@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using static Bajkuj.Localization.AppText;
 
 namespace Bajkuj.Controllers;
 
@@ -116,7 +117,54 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
             return View("~/Views/Admin/zaujemcovia.cshtml", contracts);
         }
 
+        if (section == "servis")
+        {
+            var services = await db.Servisy.AsNoTracking()
+                .Include(service => service.Bicykel)
+                .Include(service => service.User)
+                .OrderByDescending(service => service.Id)
+                .ToListAsync(cancellationToken);
+            ViewData["ServiceDecisionSuccess"] = TempData["ServiceDecisionSuccess"];
+            ViewData["ServiceDecisionError"] = TempData["ServiceDecisionError"];
+            return View("~/Views/Admin/servis.cshtml", services);
+        }
+
         return View($"~/Views/Admin/{section}.cshtml");
+    }
+
+    [HttpPost("/admin/servis/{id:int}/rozhodnutie")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DecideService(int id, string? decision, string? response,
+        CancellationToken cancellationToken)
+    {
+        if (decision is not ("approve" or "reject"))
+            return BadRequest();
+
+        var service = await db.Servisy.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (service is null)
+            return NotFound();
+
+        if (service.Stav != "Čaká na schválenie")
+        {
+            TempData["ServiceDecisionError"] = T("Túto požiadavku už nie je možné rozhodnúť.");
+            return RedirectToRoute("Admin", new { section = "servis" });
+        }
+
+        if (string.IsNullOrWhiteSpace(response))
+        {
+            TempData["ServiceDecisionError"] = T("Vysvetlenie rozhodnutia je povinné.");
+            return RedirectToRoute("Admin", new { section = "servis" });
+        }
+
+        service.Stav = decision == "approve" ? "V riešení" : "Zamietnutá";
+        service.SpravaAdmina = response.Trim();
+        service.DatumRozhodnutia = DateTime.UtcNow;
+        await db.SaveChangesAsync(cancellationToken);
+
+        TempData["ServiceDecisionSuccess"] = T(decision == "approve"
+            ? "Servisná požiadavka bola schválená."
+            : "Servisná požiadavka bola zamietnutá.");
+        return RedirectToRoute("Admin", new { section = "servis" });
     }
 
     [HttpPost("/admin/pridat-admina", Name = "CreateAdmin")]
