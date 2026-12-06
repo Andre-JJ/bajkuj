@@ -56,6 +56,28 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
             return View("~/Views/Admin/aktivita.cshtml", activities);
         }
 
+        if (section == "prehlady")
+        {
+            ViewData["ActiveRentals"] = await db.Prenajmy
+                .CountAsync(rental => rental.Stav == "PRENAJATY", cancellationToken);
+            // No payment records or confirmed paid status are available to count safely.
+            ViewData["PaidPayments"] = 0m;
+            ViewData["OpenServices"] = await db.Servisy
+                .CountAsync(service => service.Stav == "Čaká na schválenie" || service.Stav == "V riešení",
+                    cancellationToken);
+
+            var contractGroups = await db.Zmluvy.AsNoTracking()
+                .GroupBy(contract => contract.Stav ?? "")
+                .Select(group => new { Status = group.Key, Count = group.Count() })
+                .OrderBy(group => group.Status)
+                .ToListAsync(cancellationToken);
+            var contractStatusCounts = contractGroups
+                .Select(group => new KeyValuePair<string, int>(group.Status, group.Count))
+                .ToList();
+
+            return View("~/Views/Admin/prehlady.cshtml", contractStatusCounts);
+        }
+
         if (section == "zmluvy")
         {
             var contracts = await db.Zmluvy.AsNoTracking()

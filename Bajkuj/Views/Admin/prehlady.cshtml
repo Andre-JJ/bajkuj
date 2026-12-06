@@ -1,19 +1,30 @@
+@model IReadOnlyList<KeyValuePair<string, int>>
+
 @{
     ViewData["Title"] = T("Prehľady") + " – Bajkuj v meste";
-    var contracts = PrototypeContract.CreateMockContracts();
-    var payments = PrototypeOperations.Payments;
+    var totalContracts = Model.Sum(group => group.Value);
+    var meterMax = Math.Max(totalContracts, 1);
 }
 <div class="intro"><h1>@T("Prehľady")</h1><p>@T("Súhrn ukážkových prenájmov, platieb a servisu")</p></div>
 <div class="prototype-grid metric-grid">
-    <div class="panel content-panel metric"><span>@T("Aktívne prenájmy")</span><strong>@contracts.Count(item => item.Status == "Aktívna")</strong></div>
-    <div class="panel content-panel metric"><span>@T("Uhradené platby")</span><strong>@PrototypeOperations.Money(payments.Where(item => item.Status == "Uhradená").Sum(item => item.Amount))</strong></div>
-    <div class="panel content-panel metric"><span>@T("Otvorený servis")</span><strong>@PrototypeOperations.Services.Count(item => item.Status != "Vyriešená")</strong></div>
+    <div class="panel content-panel metric"><span>@T("Aktívne prenájmy")</span><strong>@(ViewData["ActiveRentals"] ?? 0)</strong></div>
+    <div class="panel content-panel metric"><span>@T("Uhradené platby")</span><strong>@PrototypeOperations.Money(ViewData["PaidPayments"] is decimal paidPayments ? paidPayments : 0m)</strong></div>
+    <div class="panel content-panel metric"><span>@T("Otvorený servis")</span><strong>@(ViewData["OpenServices"] ?? 0)</strong></div>
 </div>
 <section class="panel content-panel record-card">
     <h2>@T("Zmluvy podľa stavu")</h2>
-    @foreach (var group in contracts.GroupBy(item => item.Status))
+    @if (Model.Count == 0)
     {
-        <div class="report-row"><span>@T(group.Key)</span><meter aria-label="@T(group.Key)" min="0" max="@contracts.Count" value="@group.Count()"></meter><strong>@group.Count()</strong></div>
+        var emptyContractStatus = T("Zatiaľ nie sú evidované žiadne zmluvy.");
+        <div class="report-row"><span>@emptyContractStatus</span><meter aria-label="@emptyContractStatus" min="0" max="@meterMax" value="0"></meter><strong>0</strong></div>
+    }
+    else
+    {
+        @foreach (var group in Model)
+        {
+            var status = string.IsNullOrWhiteSpace(group.Key) ? "—" : group.Key;
+            <div class="report-row"><span>@T(status)</span><meter aria-label="@T(status)" min="0" max="@meterMax" value="@group.Value"></meter><strong>@group.Value</strong></div>
+        }
     }
     <div class="preview-links"><a asp-route="Admin" asp-route-role="admin" asp-route-section="zmluvy">@T("Všetky zmluvy")</a><a asp-route="Admin" asp-route-role="admin" asp-route-section="platby">@T("Prehľad platieb")</a></div>
 </section>

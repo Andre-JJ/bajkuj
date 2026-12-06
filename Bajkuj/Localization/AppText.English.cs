@@ -245,6 +245,7 @@ public static partial class AppText
         ["Servisná požiadavka bola schválená."] = "The service request was approved.",
         ["Servisná požiadavka bola zamietnutá."] = "The service request was rejected.",
         ["Zatiaľ nemáte žiadne zmluvy."] = "You don't have any contracts yet.",
+        ["Zatiaľ nie sú evidované žiadne zmluvy."] = "No contracts are recorded yet.",
         ["Zatiaľ ste nepridali žiadne hodnotenia."] = "You haven't submitted any ratings yet.",
         ["Zatiaľ nebolo odoslané žiadne hodnotenie."] = "No ratings have been submitted yet.",
         ["Záujem"] = "Interest",
