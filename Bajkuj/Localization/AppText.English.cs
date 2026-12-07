@@ -100,6 +100,7 @@ public static partial class AppText
         ["Vytvoriť administrátorský účet"] = "Create Admin Account",
         ["Formulár prešiel kontrolou."] = "The form passed validation.",
         ["Nemáte žiadne oznámenia."] = "You have no notifications.",
+        ["Máte novú správu"] = "You have a new message",
         ["Nenašli sa žiadne bicykle."] = "No bikes found.",
         ["Nenašli sa žiadni záujemcovia."] = "No applicants found.",
         ["Nové hodnotenie"] = "New rating",
