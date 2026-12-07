@@ -2,6 +2,13 @@
 
 @{
     ViewData["Title"] = T("Zmluvy") + " – Bajkuj v meste";
+    string RentalStatusLabel(string status) => status switch
+    {
+        "CAKA" => "Čaká na schválenie",
+        "PRENAJATY" => "Schválený",
+        "ZAMIETNUTY" => "Zamietnutý",
+        _ => status
+    };
     var searchableContracts = Model.Select(contract =>
     {
         var tenantName = $"{contract.Prenajom.User.Meno} {contract.Prenajom.User.Priezvisko}".Trim();
@@ -19,7 +26,9 @@
             contract.Prenajom.DatumDo?.ToString("d"),
             contract.DatumVytvorenia?.ToString("d"),
             contract.DatumPodpisu?.ToString("d"),
-            contract.Stav
+            contract.Stav,
+            contract.Prenajom.Stav,
+            RentalStatusLabel(contract.Prenajom.Stav)
         };
         values.AddRange(contract.Prenajom.Platby.SelectMany(payment => new string?[]
         {
@@ -39,6 +48,14 @@
 }
 
 <div class="intro"><h1 id="contracts-heading">@T("Zmluvy")</h1></div>
+@if (ViewData["RentalDecisionSuccess"] is string decisionSuccess)
+{
+    <p class="quiet" role="status">@decisionSuccess</p>
+}
+@if (ViewData["RentalDecisionError"] is string decisionError)
+{
+    <p class="quiet" role="alert">@decisionError</p>
+}
 <div class="filter-bar">
     <div class="preview-form crm-search">
         <label for="contracts-search">@T("Hľadať")</label>
@@ -52,7 +69,7 @@
         <table aria-labelledby="contracts-heading">
             <thead>
                 <tr>
-                    <th scope="col">@T("Číslo zmluvy")</th>
+                    <th scope="col">@T("Interný identifikátor")</th>
                     <th scope="col">@T("Nájomca")</th>
                     <th scope="col">@T("Bicykel")</th>
                     <th scope="col">@T("Začiatok prenájmu")</th>
@@ -86,7 +103,8 @@
                                 <span>—</span>
                             }
                         </td>
-                        <td><span class="contract-status" data-status="@(contract.Stav ?? "")">@T(contract.Stav ?? "—")</span></td>
+                        @{ var status = RentalStatusLabel(contract.Prenajom.Stav); }
+                        <td><span class="contract-status" data-status="@contract.Prenajom.Stav">@T(status)</span></td>
                     </tr>
                 }
             </tbody>
@@ -103,8 +121,23 @@
             : contract.CisloZmluvy;
         var tenant = $"{contract.Prenajom.User.Meno} {contract.Prenajom.User.Priezvisko}".Trim();
         <details class="panel disclosure" data-search-value="@item.SearchText" id="@(string.IsNullOrWhiteSpace(contract.CisloZmluvy) ? $"contract-{contract.Id}" : contract.CisloZmluvy)">
-            <summary>@number · @tenant</summary>
-            <div class="disclosure-body"><partial name="_PrototypeAgreement" model="contract" /></div>
+            <summary>@T("Interný identifikátor") @number · @tenant</summary>
+            <div class="disclosure-body">
+                <partial name="_PrototypeAgreement" model="contract" />
+                @if (contract.Prenajom.Stav == "CAKA" && contract.Stav is null)
+                {
+                    <div class="preview-links">
+                        <form asp-route="AdminDecideRentalContract" asp-route-id="@contract.Id" method="post">
+                            <input type="hidden" name="decision" value="approve">
+                            <button type="submit">@T("Schváliť zmluvu")</button>
+                        </form>
+                        <form asp-route="AdminDecideRentalContract" asp-route-id="@contract.Id" method="post">
+                            <input type="hidden" name="decision" value="reject">
+                            <button type="submit" class="inventory-cancel-button">@T("Zamietnuť zmluvu")</button>
+                        </form>
+                    </div>
+                }
+            </div>
         </details>
     }
 </section>

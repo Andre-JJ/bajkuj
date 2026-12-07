@@ -6,6 +6,7 @@ using Bajkuj.Data;
 using Bajkuj.Models;
 using Bajkuj.Data.Seed;
 using Bajkuj.Localization;
+using Bajkuj.Services;
 
 DotNetEnv.Env.TraversePath().Load();
 
@@ -23,6 +24,7 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddControllersWithViews();
+builder.Services.AddSingleton<ContractDraftService>();
 builder.Services.Configure<RequestLocalizationOptions>(options =>
 {
     options.SetDefaultCulture(AppText.Slovak)

@@ -1,11 +1,15 @@
-@model Prenajom
+@model RentalCheckoutViewModel
 @{
     ViewData["Title"] = T("Prenajať bicykel");
-    var bike = Model.Bicykel;
+    var bike = (Bicykel)ViewData["RentalBicycle"]!;
     var bikeName = string.IsNullOrWhiteSpace(bike.Model) ? T("Bicykel č. {0}", bike.CisloBicykla) : bike.Model;
 }
 <div class="rental-page">
     <div class="intro"><h1>@ViewData["Title"]</h1></div>
+    @if (ViewData["RentalNotice"] is string notice)
+    {
+        <p class="quiet" role="status">@notice</p>
+    }
     <div class="checkout-grid">
         <section class="panel content-panel record-card checkout-summary" aria-labelledby="rental-bike-heading">
             <div class="checkout-bike">
@@ -26,7 +30,7 @@
         </section>
         <section class="panel content-panel record-card rental-date" aria-labelledby="rental-date-heading">
             <h2 id="rental-date-heading">@T("Termín prenájmu")</h2>
-            <form class="preview-form" asp-route="rental-payment" asp-route-id="@Model.BicykelId" method="get">
+            <form class="preview-form" asp-route="rental-payment" asp-route-id="@bike.Id" method="get">
                 <label for="rental-start">@T("Začiatok prenájmu")</label>
                 <input id="rental-start" type="date" name="startDate" value="@Model.DatumOd.ToString("yyyy-MM-dd")"
                        min="@DateTime.Today.ToString("yyyy-MM-dd")" max="9998-12-31" aria-describedby="rental-date-note" required>

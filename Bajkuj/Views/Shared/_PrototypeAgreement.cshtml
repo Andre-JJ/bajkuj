@@ -1,43 +1,41 @@
+@using Bajkuj.Services
 @model Zmluva
 @{
-    var number = string.IsNullOrWhiteSpace(Model.CisloZmluvy) ? $"Zmluva #{Model.Id}" : Model.CisloZmluvy;
     var rental = Model.Prenajom;
+    var number = string.IsNullOrWhiteSpace(Model.CisloZmluvy) ? $"Zmluva #{Model.Id}" : Model.CisloZmluvy;
     var tenant = $"{rental.User.Meno} {rental.User.Priezvisko}".Trim();
     var bicycle = string.IsNullOrWhiteSpace(rental.Bicykel.Model)
-        ? $"#{rental.Bicykel.CisloBicykla}"
-        : $"{rental.Bicykel.Model} · #{rental.Bicykel.CisloBicykla}";
-    var payments = rental.Platby.OrderByDescending(payment => payment.DatumPlatby).ToList();
-    var expiration = Model.DatumPodpisu?.AddYears(1);
+        ? $"BK-{rental.Bicykel.CisloBicykla:D3}"
+        : $"{rental.Bicykel.Model} · BK-{rental.Bicykel.CisloBicykla:D3}";
+    var isAdmin = (string?)ViewData["PrototypeRole"] == "admin";
+    var documentRoute = isAdmin ? "AdminContractDocument" : "UserContractDocument";
+    var hasPrivateDraft = !string.IsNullOrWhiteSpace(Model.DokumentUrl) &&
+        System.Text.RegularExpressions.Regex.IsMatch(Model.DokumentUrl, @"^contract-[0-9]+\.rtf$",
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    var statusKey = rental.Stav switch
+    {
+        RentalAvailabilityRules.PendingStatus => "Čaká na schválenie",
+        RentalAvailabilityRules.ApprovedStatus => "Schválený",
+        RentalAvailabilityRules.RejectedStatus => "Zamietnutý",
+        _ => Model.Stav ?? "—"
+    };
 }
 <article class="agreement">
-    <p class="quiet">@T(string.IsNullOrWhiteSpace(Model.DokumentUrl) ? "Zmluva v databáze" : "Dokument zmluvy")</p>
-    <h2>@T("Zmluva o prenájme bicykla č. {0}", number)</h2>
+    <h2>@T("Zmluva o prenájme bicykla — interný identifikátor {0}", number)</h2>
+    <p class="quiet">@T("Stav prenájmu"): <strong>@T(statusKey)</strong></p>
+    <p class="quiet">@T("Schválenie prenájmu nie je podpisom zmluvy.")</p>
+    @if (hasPrivateDraft)
+    {
+        <p><a href="@Url.RouteUrl(documentRoute, new { id = Model.Id })">@T("Stiahnuť zmluvu")</a></p>
+    }
     <dl class="preview-facts">
-        <div><dt>@T("Prenajímateľ")</dt><dd>Bajkuj v meste</dd></div>
-        <div><dt>@T("Nájomca")</dt><dd>@tenant</dd></div>
+        <div><dt>@T("Prenajímateľ")</dt><dd>@T("Bajkuj v meste — právna identita vyžaduje potvrdenie")</dd></div>
+        @if (isAdmin)
+        {
+            <div><dt>@T("Nájomca")</dt><dd>@(string.IsNullOrWhiteSpace(tenant) ? "—" : tenant)</dd></div>
+        }
         <div><dt>@T("Predmet prenájmu")</dt><dd>@T("Bicykel") @bicycle</dd></div>
         <div><dt>@T("Doba prenájmu")</dt><dd>@rental.DatumOd.ToString("d") – @(rental.DatumDo?.ToString("d") ?? "—")</dd></div>
-        <div><dt>@T("Dátum podpisu")</dt><dd>@(Model.DatumPodpisu?.ToString("d") ?? "—")</dd></div>
-        <div><dt>@T("Koniec zmluvy")</dt><dd>@(expiration?.ToString("d") ?? "—")</dd></div>
-        <div><dt>@T("Stav zmluvy")</dt><dd>@T(Model.Stav ?? "—")</dd></div>
+        <div><dt>@T("Ročné nájomné")</dt><dd>@PrototypeOperations.Money(rental.Bicykel.CenaRocne)</dd></div>
     </dl>
-    <h3>@T("Úhrada za prenájom")</h3>
-    @if (payments.Count > 0)
-    {
-        <p>@T("Evidovaná suma platieb je") <strong>@PrototypeOperations.Money(payments.Sum(payment => payment.Suma))</strong>.</p>
-        <ul>
-            @foreach (var payment in payments)
-            {
-                <li>@(payment.DatumPlatby?.ToString("d") ?? "—") · @PrototypeOperations.Money(payment.Suma) · @T(payment.Stav ?? "—")</li>
-            }
-        </ul>
-    }
-    else
-    {
-        <p>@T("K zmluve zatiaľ nie sú evidované platby.")</p>
-    }
-    <h3>@T("Prevzatie a vrátenie")</h3>
-    <p>@T("Pri prevzatí obe strany zaznamenajú stav bicykla a príslušenstva. Nájomca vráti bicykel na dohodnutom výdajnom mieste do konca prenájmu a nahlási zistené poškodenia.")</p>
-    <h3>@T("Podpisy")</h3>
-    <div class="agreement-signatures"><span>@T("Prenajímateľ")</span><span>@T("Nájomca")</span></div>
 </article>

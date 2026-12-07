@@ -14,21 +14,8 @@
         {
             @foreach (var contract in Model)
             {
-                var number = string.IsNullOrWhiteSpace(contract.CisloZmluvy)
-                    ? $"Zmluva #{contract.Id}"
-                    : contract.CisloZmluvy;
-                var rental = contract.Prenajom;
-                var bicycle = string.IsNullOrWhiteSpace(rental.Bicykel.Model)
-                    ? $"#{rental.Bicykel.CisloBicykla}"
-                    : $"{rental.Bicykel.Model} · #{rental.Bicykel.CisloBicykla}";
                 <article class="panel content-panel record-card">
-                    <div class="record-heading"><span class="quiet">@number</span><span class="contract-status" data-status="@(contract.Stav ?? "")">@T(contract.Stav ?? "—")</span></div>
-                    <h2>@T("Prenájom bicykla {0}", bicycle)</h2>
-                    <p>@rental.DatumOd.ToString("d") – @(rental.DatumDo?.ToString("d") ?? "—")</p>
-                    <details class="disclosure agreement-disclosure" id="@(string.IsNullOrWhiteSpace(contract.CisloZmluvy) ? $"contract-{contract.Id}" : contract.CisloZmluvy)">
-                        <summary>@T("Zobraziť vzor zmluvy")</summary>
-                        <div class="disclosure-body"><partial name="_PrototypeAgreement" model="contract" /></div>
-                    </details>
+                    <partial name="_PrototypeAgreement" model="contract" />
                 </article>
             }
         }
