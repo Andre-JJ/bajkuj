@@ -8,9 +8,16 @@
     var selectedConversationId = ViewData["SelectedConversationId"] as int?;
 }
 
-<div class="intro"><h1>@T("Komunikácia")</h1><p>@T(isAdmin ? "Konverzácie so záujemcami a nájomcami" : "Vaše správy o prenájme")</p></div>
-@if (!isAdmin)
+@if (isAdmin)
 {
+    <div class="record-heading">
+        <div class="intro"><h1>@T("Komunikácia")</h1><p>@T("Konverzácie so záujemcami a nájomcami")</p></div>
+        <a class="preview-action" asp-route="AdminNewConversation">@T("Zaslať správu")</a>
+    </div>
+}
+else
+{
+    <div class="intro"><h1>@T("Komunikácia")</h1><p>@T("Vaše správy o prenájme")</p></div>
     <div class="preview-links">
         <a class="preview-action" asp-route="UserNewConversation">@T("Nová správa")</a>
     </div>

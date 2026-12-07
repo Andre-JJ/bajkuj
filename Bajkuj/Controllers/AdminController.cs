@@ -259,6 +259,80 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
         return RedirectToRoute("Admin", new { section = "servis" });
     }
 
+    [HttpGet("/admin/komunikacia/nova", Name = "AdminNewConversation")]
+    public async Task<IActionResult> NewConversation(CancellationToken cancellationToken)
+    {
+        ViewData["PrototypeRole"] = "admin";
+        ViewData["PrototypeSection"] = "komunikacia";
+        ViewData["ConversationRecipients"] = await GetEligibleConversationRecipients()
+            .OrderBy(user => user.Priezvisko)
+            .ThenBy(user => user.Meno)
+            .ToListAsync(cancellationToken);
+
+        return View("~/Views/Admin/komunikacia-nova.cshtml", new AdminNewConversationViewModel());
+    }
+
+    [HttpPost("/admin/komunikacia/nova", Name = "SubmitAdminConversation")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateConversation(AdminNewConversationViewModel model,
+        CancellationToken cancellationToken)
+    {
+        var senderId = userManager.GetUserId(User);
+        if (senderId is null)
+            return Forbid();
+
+        ViewData["PrototypeRole"] = "admin";
+        ViewData["PrototypeSection"] = "komunikacia";
+
+        if (string.IsNullOrWhiteSpace(model.Nazov))
+            ModelState.AddModelError(nameof(model.Nazov), T("Zadajte názov konverzácie."));
+        else if (model.Nazov.Trim().Length > 160)
+            ModelState.AddModelError(nameof(model.Nazov), T("Názov konverzácie môže mať najviac 160 znakov."));
+
+        ValidateAdminMessageInput(model.Text, ModelState);
+
+        var recipientId = string.IsNullOrWhiteSpace(model.RecipientId)
+            ? null
+            : await GetEligibleConversationRecipients()
+                .Where(user => user.Id == model.RecipientId)
+                .Select(user => user.Id)
+                .SingleOrDefaultAsync(cancellationToken);
+        if (recipientId is null)
+            ModelState.AddModelError(nameof(model.RecipientId), T("Vyberte platného príjemcu."));
+
+        if (!ModelState.IsValid)
+        {
+            ViewData["ConversationRecipients"] = await GetEligibleConversationRecipients()
+                .OrderBy(user => user.Priezvisko)
+                .ThenBy(user => user.Meno)
+                .ToListAsync(cancellationToken);
+            return View("~/Views/Admin/komunikacia-nova.cshtml", model);
+        }
+
+        var now = DateTime.UtcNow;
+        var conversation = new Konverzacia
+        {
+            Nazov = model.Nazov!.Trim(),
+            UserId = recipientId!,
+            DatumVytvorenia = now,
+            Spravy =
+            [
+                new SpravaKonverzacie
+                {
+                    OdosielatelId = senderId,
+                    Text = model.Text!.Trim(),
+                    DatumOdoslania = now
+                }
+            ]
+        };
+
+        db.Konverzacie.Add(conversation);
+        await db.SaveChangesAsync(cancellationToken);
+
+        TempData["CommunicationSuccess"] = T("Konverzácia bola vytvorená.");
+        return RedirectToRoute("Admin", new { section = "komunikacia", conversationId = conversation.Id });
+    }
+
     [HttpPost("/admin/komunikacia/{id:int}/odpoved", Name = "AdminReplyToConversation")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ReplyToConversation(int id, ReplyToConversationViewModel model,
@@ -300,6 +374,16 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
                 .Max())
             .ThenByDescending(conversation => conversation.Id)
             .ToList();
+
+    private IQueryable<ApplicationUser> GetEligibleConversationRecipients()
+    {
+        var userRoleIdQuery = db.Roles.AsNoTracking()
+            .Where(role => role.Name == RoleSeeder.Roles.User)
+            .Select(role => role.Id);
+        return db.Users.AsNoTracking()
+            .Where(user => db.UserRoles.Any(userRole =>
+                userRole.UserId == user.Id && userRoleIdQuery.Contains(userRole.RoleId)));
+    }
 
     private static bool ValidateAdminMessageInput(string? text,
         Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary modelState)
