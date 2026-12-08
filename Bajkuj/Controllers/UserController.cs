@@ -67,6 +67,7 @@ public class UserController(ApplicationDbContext db, UserManager<ApplicationUser
             var payments = await db.Platby.AsNoTracking()
                 .Where(payment => payment.Prenajom.UserId == userId)
                 .Include(payment => payment.Prenajom).ThenInclude(rental => rental.Zmluva)
+                .Include(payment => payment.Prenajom).ThenInclude(rental => rental.Bicykel)
                 .ToListAsync(cancellationToken);
             return View("~/Views/User/platby.cshtml", payments);
         }
@@ -471,6 +472,17 @@ public class UserController(ApplicationDbContext db, UserManager<ApplicationUser
                 return await ReturnCheckoutWithErrorsAsync(id, model, cancellationToken);
             }
 
+            var existingRental = await db.Prenajmy.AnyAsync(rental =>
+                rental.UserId == userId && rental.BicykelId == id &&
+                rental.DatumOd == start && rental.DatumDo == end &&
+                rental.Stav != RentalAvailabilityRules.RejectedStatus, cancellationToken);
+            if (existingRental)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                TempData["RentalRequestSuccess"] = T("Tento prenájom už máte zaevidovaný.");
+                return RedirectToRoute("my-rentals");
+            }
+
             if (!RentalAvailabilityRules.IsEligible(bicycle))
             {
                 await transaction.RollbackAsync(cancellationToken);
@@ -499,6 +511,13 @@ public class UserController(ApplicationDbContext db, UserManager<ApplicationUser
                 CelkovaCena = bicycle.CenaRocne,
                 Stav = "CAKA"
             };
+            rental.Platby.Add(new Platba
+            {
+                Suma = bicycle.CenaRocne,
+                DatumPlatby = null,
+                SposobPlatby = null,
+                Stav = null
+            });
             var contract = new Zmluva
             {
                 Prenajom = rental,

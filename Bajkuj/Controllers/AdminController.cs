@@ -139,6 +139,7 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
             var payments = await db.Platby.AsNoTracking()
                 .Include(payment => payment.Prenajom).ThenInclude(rental => rental.User)
                 .Include(payment => payment.Prenajom).ThenInclude(rental => rental.Zmluva)
+                .Include(payment => payment.Prenajom).ThenInclude(rental => rental.Bicykel)
                 .OrderByDescending(payment => payment.DatumPlatby)
                 .ThenByDescending(payment => payment.Id)
                 .ToListAsync(cancellationToken);
