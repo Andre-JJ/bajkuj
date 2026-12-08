@@ -1,0 +1,43 @@
+@model AdminNewConversationViewModel
+
+@{
+    ViewData["Title"] = T("Zaslať správu") + " – Bajkuj v meste";
+    var recipients = ViewData["ConversationRecipients"] as IReadOnlyList<ApplicationUser>
+        ?? Array.Empty<ApplicationUser>();
+}
+
+<div class="intro"><h1>@T("Zaslať správu")</h1></div>
+<section class="panel content-panel record-card">
+    <form class="preview-form" asp-route="SubmitAdminConversation" method="post">
+        <div asp-validation-summary="All" class="text-danger"></div>
+
+        <label asp-for="Nazov">@T("Názov konverzácie")</label>
+        <input asp-for="Nazov" maxlength="160" required />
+        <span asp-validation-for="Nazov" class="text-danger"></span>
+
+        <label asp-for="RecipientId">@T("Príjemca")</label>
+        <select asp-for="RecipientId" required>
+            <option value="">@T("Vyberte platného príjemcu.")</option>
+            @foreach (var recipient in recipients)
+            {
+                var name = $"{recipient.Meno} {recipient.Priezvisko}".Trim();
+                var displayName = string.IsNullOrWhiteSpace(name)
+                    ? recipient.Email ?? "—"
+                    : string.IsNullOrWhiteSpace(recipient.Email)
+                        ? name
+                        : $"{name} ({recipient.Email})";
+                <option value="@recipient.Id">@displayName</option>
+            }
+        </select>
+        <span asp-validation-for="RecipientId" class="text-danger"></span>
+
+        <label asp-for="Text">@T("Správa")</label>
+        <textarea asp-for="Text" rows="5" maxlength="10000" required></textarea>
+        <span asp-validation-for="Text" class="text-danger"></span>
+
+        <div class="preview-links">
+            <button type="submit" class="preview-action">@T("Odoslať")</button>
+            <a asp-route="Admin" asp-route-section="komunikacia">@T("Zrušiť")</a>
+        </div>
+    </form>
+</section>
