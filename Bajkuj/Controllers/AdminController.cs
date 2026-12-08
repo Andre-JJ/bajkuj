@@ -101,12 +101,7 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
 
         if (section == "najomcovia")
         {
-            var userRoleIdQuery = db.Roles.AsNoTracking()
-                .Where(role => role.Name == RoleSeeder.Roles.User)
-                .Select(role => role.Id);
             var tenants = await db.Users.AsNoTracking()
-                .Where(user => db.UserRoles.Any(userRole =>
-                    userRole.UserId == user.Id && userRoleIdQuery.Contains(userRole.RoleId)))
                 .Where(user => user.Prenajmy.Any())
                 .Include(user => user.Prenajmy).ThenInclude(rental => rental.Bicykel)
                 .Include(user => user.Prenajmy).ThenInclude(rental => rental.Zmluva)
@@ -123,7 +118,7 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
                 .Where(role => role.Name == RoleSeeder.Roles.User)
                 .Select(role => role.Id);
             var contacts = await db.Users.AsNoTracking()
-                .Where(user => db.UserRoles.Any(userRole =>
+                .Where(user => user.Prenajmy.Any() || db.UserRoles.Any(userRole =>
                     userRole.UserId == user.Id && userRoleIdQuery.Contains(userRole.RoleId)))
                 .Include(user => user.Prenajmy).ThenInclude(rental => rental.Bicykel)
                 .Include(user => user.Prenajmy).ThenInclude(rental => rental.Zmluva)
@@ -152,7 +147,7 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
                 .Where(role => role.Name == RoleSeeder.Roles.User)
                 .Select(role => role.Id);
             var applicants = await db.Users.AsNoTracking()
-                .Where(user => db.UserRoles.Any(userRole =>
+                .Where(user => user.Prenajmy.Any() || db.UserRoles.Any(userRole =>
                     userRole.UserId == user.Id && userRoleIdQuery.Contains(userRole.RoleId)))
                 .OrderBy(user => user.Priezvisko)
                 .ThenBy(user => user.Meno)
