@@ -5,7 +5,16 @@
     ViewData["Title"] = T("Bicykle") + " – Bajkuj v meste";
     Layout = "_PrototypeLayout";
     var isAdmin = (string?)ViewData["PrototypeRole"] == "admin";
-    var availableBikes = Model.Where(Bicykel.IsAvailable).ToList();
+    var bikeAvailability = ViewData["BikeAvailability"] as IReadOnlyDictionary<int, string>
+        ?? new Dictionary<int, string>();
+    string AvailabilityFor(Bicykel bike) => bikeAvailability.TryGetValue(bike.Id, out var status)
+        ? status
+        : Bicykel.IsAvailable(bike) ? "dostupny" : bike.Stav.ToLowerInvariant();
+    var availableBikes = Model.Where(bike => AvailabilityFor(bike) == "dostupny").ToList();
+    var currentlyRentedCount = Model.Count(bike => AvailabilityFor(bike) == "prenajaty");
+    var reservedCount = Model.Count(bike => AvailabilityFor(bike) == "rezervovany");
+    var otherwiseUnavailableCount = Model.Count(bike => AvailabilityFor(bike) is not
+        ("dostupny" or "prenajaty" or "rezervovany"));
     var offerBike = availableBikes.FirstOrDefault();
     var displayBike = offerBike ?? Model.FirstOrDefault();
 }
@@ -33,6 +42,7 @@
                 <div><strong>@T("Na celý rok")</strong><span>@T("Jednoduchý mestský prenájom")</span></div>
             </article>
         </section>
+        <p class="quiet">@T("Aktuálne prenajaté: {0} · Rezervované: {1} · Inak nedostupné: {2}", currentlyRentedCount, reservedCount, otherwiseUnavailableCount)</p>
 
         <section class="panel bike-offer-card" aria-labelledby="bike-offer-title">
             <div class="bike-offer-illustration" aria-hidden="true"><span class="icon icon-bike"></span></div>
@@ -83,6 +93,7 @@ else
         <option value="">@T("Všetky bicykle ({0})", Model.Count)</option>
         <option value="dostupny">@T("Dostupné")</option>
         <option value="prenajaty">@T("Prenajaté")</option>
+        <option value="rezervovany">@T("Rezervované")</option>
         <option value="v_servise">@T("V servise")</option>
     </select>
     @if (isAdmin)
@@ -106,7 +117,7 @@ else
 <ul class="bike-grid" id="bike-grid">
     @foreach (var bicykel in Model)
     {
-        var availability = Bicykel.IsAvailable(bicykel) ? "dostupny" : bicykel.Stav.ToLowerInvariant();
+        var availability = AvailabilityFor(bicykel);
         var bikeSearchText = string.Join(" ", new[]
         {
             bicykel.CisloBicykla.ToString(CultureInfo.InvariantCulture),
@@ -122,8 +133,9 @@ else
         {
             "dostupny" => "Dostupný",
             "prenajaty" => "Prenajatý",
+            "rezervovany" => "Rezervovaný",
             "v_servise" => "V servise",
-            _ => availability
+            _ => string.IsNullOrWhiteSpace(bicykel.Stav) ? availability : bicykel.Stav
         };
 
         <li data-filter-value="@availability" data-search-value="@bikeSearchText">

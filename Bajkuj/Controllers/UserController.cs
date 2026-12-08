@@ -1,15 +1,18 @@
 using Bajkuj.Data;
 using Bajkuj.Models;
+using Bajkuj.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 using static Bajkuj.Localization.AppText;
 
 namespace Bajkuj.Controllers;
 
 [Authorize]
-public class UserController(ApplicationDbContext db, UserManager<ApplicationUser> users) : Controller
+public class UserController(ApplicationDbContext db, UserManager<ApplicationUser> users,
+    ContractDraftService contractDrafts) : Controller
 {
     private static readonly HashSet<string> FeedbackTopics =
     [
@@ -34,6 +37,8 @@ public class UserController(ApplicationDbContext db, UserManager<ApplicationUser
             var bikes = await db.Bicykle.AsNoTracking()
                 .OrderBy(bike => bike.CisloBicykla)
                 .ToListAsync(cancellationToken);
+            ViewData["BikeAvailability"] = await RentalAvailabilityRules.GetCatalogAvailabilityAsync(db,
+                bikes, DateTime.Today, DateTime.Today.AddYears(1), DateTime.UtcNow, cancellationToken);
             return View("~/Views/Shared/_PrototypeBicykle.cshtml", bikes);
         }
 
@@ -62,6 +67,7 @@ public class UserController(ApplicationDbContext db, UserManager<ApplicationUser
             var payments = await db.Platby.AsNoTracking()
                 .Where(payment => payment.Prenajom.UserId == userId)
                 .Include(payment => payment.Prenajom).ThenInclude(rental => rental.Zmluva)
+                .Include(payment => payment.Prenajom).ThenInclude(rental => rental.Bicykel)
                 .ToListAsync(cancellationToken);
             return View("~/Views/User/platby.cshtml", payments);
         }
@@ -373,12 +379,174 @@ public class UserController(ApplicationDbContext db, UserManager<ApplicationUser
         var rentals = await db.Prenajmy.AsNoTracking()
             .Where(rental => rental.UserId == userId)
             .Include(rental => rental.Bicykel)
+            .Include(rental => rental.Zmluva)
             .OrderByDescending(rental => rental.DatumOd)
             .ToListAsync(cancellationToken);
 
         ViewData["PrototypeRole"] = "user";
         ViewData["PrototypeSection"] = "bicykle";
+        ViewData["RentalRequestSuccess"] = TempData["RentalRequestSuccess"];
         return View("~/Views/User/moje-prenajmy.cshtml", rentals);
+    }
+
+    [HttpGet("/user/zmluvy/{id:int}/dokument", Name = "UserContractDocument")]
+    public async Task<IActionResult> DownloadContractDocument(int id, CancellationToken cancellationToken)
+    {
+        var userId = users.GetUserId(User);
+        if (userId is null)
+            return Forbid();
+
+        var contract = await db.Zmluvy.AsNoTracking()
+            .Where(item => item.Id == id && item.Prenajom.UserId == userId)
+            .Include(item => item.Prenajom).ThenInclude(rental => rental.User)
+            .Include(item => item.Prenajom).ThenInclude(rental => rental.Bicykel)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (contract is null || string.IsNullOrWhiteSpace(contract.DokumentUrl))
+            return NotFound();
+
+        try
+        {
+            var refreshedKey = await contractDrafts.GenerateAndStoreAsync(contract, cancellationToken);
+            return File(contractDrafts.OpenRead(refreshedKey), "application/rtf",
+                $"Zmluva-{contract.Id}-navrh.rtf");
+        }
+        catch (FileNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (ArgumentException)
+        {
+            return NotFound();
+        }
+    }
+
+    [HttpPost("/bicykle/{id:int}/checkout", Name = "submit-rental-checkout")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SubmitRentalCheckout(int id, RentalCheckoutViewModel model,
+        CancellationToken cancellationToken)
+    {
+        var userId = users.GetUserId(User);
+        if (userId is null)
+            return Forbid();
+
+        if (model.BicykelId <= 0 || model.BicykelId != id)
+            return BadRequest();
+
+        if (ModelState[nameof(model.DatumOd)]?.Errors.Count > 0)
+        {
+            ModelState.Remove(nameof(model.DatumOd));
+            model.DatumOd = DateTime.Today;
+            ModelState.AddModelError(nameof(model.DatumOd), T("Vyberte platný dátum začiatku prenájmu."));
+            return await ReturnCheckoutWithErrorsAsync(id, model, cancellationToken);
+        }
+
+        var start = model.DatumOd.Date;
+        if (!ModelState.IsValid)
+            return await ReturnCheckoutWithErrorsAsync(id, model, cancellationToken);
+
+        if (start < DateTime.Today || start.Year >= 9998)
+        {
+            ModelState.AddModelError(nameof(model.DatumOd), T("Vyberte platný dátum začiatku prenájmu."));
+            return await ReturnCheckoutWithErrorsAsync(id, model, cancellationToken);
+        }
+
+        var end = start.AddYears(1);
+        string? storedDocumentKey = null;
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted,
+            cancellationToken);
+
+        try
+        {
+            // Every checkout locks the same bicycle row before checking its schedule.
+            var lockedBicycles = await db.Bicykle
+                .FromSqlInterpolated($"SELECT * FROM `Bicykle` WHERE `Id` = {id} FOR UPDATE")
+                .ToListAsync(cancellationToken);
+            var bicycle = lockedBicycles.SingleOrDefault();
+            if (bicycle is null)
+                return NotFound();
+
+            if (start < DateTime.Today)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                ModelState.AddModelError(nameof(model.DatumOd), T("Vyberte platný dátum začiatku prenájmu."));
+                return await ReturnCheckoutWithErrorsAsync(id, model, cancellationToken);
+            }
+
+            var existingRental = await db.Prenajmy.AnyAsync(rental =>
+                rental.UserId == userId && rental.BicykelId == id &&
+                rental.DatumOd == start && rental.DatumDo == end &&
+                rental.Stav != RentalAvailabilityRules.RejectedStatus, cancellationToken);
+            if (existingRental)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                TempData["RentalRequestSuccess"] = T("Tento prenájom už máte zaevidovaný.");
+                return RedirectToRoute("my-rentals");
+            }
+
+            if (!RentalAvailabilityRules.IsEligible(bicycle))
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                TempData["RentalNotice"] = T("Tento bicykel už nie je dostupný.");
+                return RedirectToRoute("prototype-user", new { section = "bicykle" });
+            }
+
+            var utcNow = DateTime.UtcNow;
+            var blockingRentals = RentalAvailabilityRules.BlockingRentals(db, start, end, utcNow);
+            if (await blockingRentals.AnyAsync(rental => rental.BicykelId == id, cancellationToken))
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                ModelState.AddModelError(nameof(model.DatumOd), T("Vybraný termín už nie je dostupný."));
+                return await ReturnCheckoutWithErrorsAsync(id, model, cancellationToken);
+            }
+
+            var user = await db.Users.SingleAsync(item => item.Id == userId, cancellationToken);
+            var rental = new Prenajom
+            {
+                UserId = userId,
+                User = user,
+                BicykelId = bicycle.Id,
+                Bicykel = bicycle,
+                DatumOd = start,
+                DatumDo = end,
+                CelkovaCena = bicycle.CenaRocne,
+                Stav = "CAKA"
+            };
+            rental.Platby.Add(new Platba
+            {
+                Suma = bicycle.CenaRocne,
+                DatumPlatby = null,
+                SposobPlatby = null,
+                Stav = null
+            });
+            var contract = new Zmluva
+            {
+                Prenajom = rental,
+                DatumVytvorenia = utcNow,
+                DatumPodpisu = null,
+                Stav = null
+            };
+            rental.Zmluva = contract;
+
+            db.Prenajmy.Add(rental);
+            await db.SaveChangesAsync(cancellationToken);
+
+            contract.CisloZmluvy = $"ZML-{utcNow.Year}-{contract.Id}";
+            await db.SaveChangesAsync(cancellationToken);
+
+            storedDocumentKey = await contractDrafts.GenerateAndStoreAsync(contract, cancellationToken);
+            contract.DokumentUrl = storedDocumentKey;
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            TempData["RentalRequestSuccess"] = T("Prenájom čaká na ďalší postup. Platba nebola vykonaná.");
+            return RedirectToRoute("my-rentals");
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            contractDrafts.TryDelete(storedDocumentKey);
+            throw;
+        }
     }
 
     private async Task<IActionResult> ShowRentalPreview(int id, DateTime? startDate, string view,
@@ -386,28 +554,44 @@ public class UserController(ApplicationDbContext db, UserManager<ApplicationUser
     {
         var today = DateTime.Today;
         var start = startDate?.Date ?? today;
-        if (!ModelState.IsValid || start < today || start.Year >= DateTime.MaxValue.Year)
+        if (!ModelState.IsValid || start < today || start.Year >= 9998)
             return BadRequest();
 
         var bike = await db.Bicykle.AsNoTracking().SingleOrDefaultAsync(b => b.Id == id, cancellationToken);
         if (bike is null)
             return NotFound();
 
-        if (bike.Stav != "VOLNI")
-        {
-            TempData["RentalNotice"] = "Tento bicykel už nie je dostupný.";
-            return RedirectToRoute("prototype-user", new { section = "bicykle" });
-        }
+        var end = start.AddYears(1);
+        var available = RentalAvailabilityRules.IsEligible(bike) &&
+            !await RentalAvailabilityRules.BlockingRentals(db, start, end, DateTime.UtcNow)
+                .AnyAsync(rental => rental.BicykelId == id, cancellationToken);
 
         ViewData["PrototypeRole"] = "user";
         ViewData["PrototypeSection"] = "bicykle";
-        return View($"~/Views/User/{view}.cshtml", new Prenajom
+        ViewData["RentalBicycle"] = bike;
+        ViewData["RentalAvailable"] = available;
+        ViewData["RentalNotice"] = TempData["RentalNotice"] ??
+            (available ? null : T("Vybraný termín už nie je dostupný."));
+        return View($"~/Views/User/{view}.cshtml", new RentalCheckoutViewModel
         {
             BicykelId = bike.Id,
-            Bicykel = bike,
-            DatumOd = start,
-            DatumDo = start.AddYears(1),
-            CelkovaCena = bike.CenaRocne
+            DatumOd = start
         });
+    }
+
+    private async Task<IActionResult> ReturnCheckoutWithErrorsAsync(int id, RentalCheckoutViewModel model,
+        CancellationToken cancellationToken)
+    {
+        var bicycle = await db.Bicykle.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id,
+            cancellationToken);
+        if (bicycle is null)
+            return NotFound();
+
+        model.BicykelId = bicycle.Id;
+        ViewData["RentalBicycle"] = bicycle;
+        ViewData["PrototypeRole"] = "user";
+        ViewData["PrototypeSection"] = "bicykle";
+        ViewData["RentalAvailable"] = false;
+        return View("~/Views/User/platba.cshtml", model);
     }
 }

@@ -6,7 +6,14 @@
     var userHome = Url.RouteUrl("User", new { section = "index" });
     var adminHome = Url.RouteUrl("Admin", new { section = "index" });
     var isSignedIn = User.Identity?.IsAuthenticated == true;
-    var available = Model.Where(Bicykel.IsAvailable).ToList();
+    var bikeAvailability = ViewData["BikeAvailability"] as IReadOnlyDictionary<int, string>
+        ?? new Dictionary<int, string>();
+    var available = Model.Where(bike => bikeAvailability.TryGetValue(bike.Id, out var status) &&
+        status == "dostupny").ToList();
+    var currentlyRentedCount = bikeAvailability.Values.Count(status => status == "prenajaty");
+    var reservedCount = bikeAvailability.Values.Count(status => status == "rezervovany");
+    var otherwiseUnavailableCount = bikeAvailability.Values.Count(status => status is not
+        ("dostupny" or "prenajaty" or "rezervovany"));
     var questions = new (string Question, string Answer)[]
     {
         ("Na ako dlho si môžem prenajať bicykel?", "Prenájom je na jeden rok. Pri každom dostupnom bicykli uvidíte ročnú cenu."),
@@ -74,6 +81,7 @@
                 <div class="landing-section-heading">
                     <h2 id="available-bikes-heading">@T("Dostupné bicykle")</h2>
                     <p class="landing-stock-count">@T("Dostupné dnes: {0}", available.Count)</p>
+                    <p class="landing-stock-count">@T("Aktuálne prenajaté: {0} · Rezervované: {1} · Inak nedostupné: {2}", currentlyRentedCount, reservedCount, otherwiseUnavailableCount)</p>
                 </div>
                 @if (TempData["LandingRentalNotice"] is string notice)
                 {

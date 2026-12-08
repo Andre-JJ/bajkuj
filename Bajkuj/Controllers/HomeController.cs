@@ -4,6 +4,7 @@ using Bajkuj.Models;
 using Microsoft.AspNetCore.Authorization;
 using Bajkuj.Data;
 using Bajkuj.Localization;
+using Bajkuj.Services;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 
@@ -36,8 +37,11 @@ public class HomeController(ApplicationDbContext db) : Controller
     [AllowAnonymous]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
-        return View(await db.Bicykle.AsNoTracking().OrderBy(bike => bike.CisloBicykla)
-            .ToListAsync(cancellationToken));
+        var bikes = await db.Bicykle.AsNoTracking().OrderBy(bike => bike.CisloBicykla)
+            .ToListAsync(cancellationToken);
+        ViewData["BikeAvailability"] = await RentalAvailabilityRules.GetCatalogAvailabilityAsync(db,
+            bikes, DateTime.Today, DateTime.Today.AddYears(1), DateTime.UtcNow, cancellationToken);
+        return View(bikes);
     }
 
     [AllowAnonymous]

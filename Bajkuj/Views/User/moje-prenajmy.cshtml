@@ -4,6 +4,10 @@
 }
 <div class="intro"><h1>@ViewData["Title"]</h1></div>
 <section class="panel content-panel record-card">
+    @if (ViewData["RentalRequestSuccess"] is string success)
+    {
+        <p class="quiet" role="status">@success</p>
+    }
     @if (Model.Count == 0)
     {
         <p>@T("Zatiaľ nemáte žiadne prenájmy.")</p>
@@ -14,11 +18,18 @@
             @foreach (var rental in Model)
             {
                 var bike = rental.Bicykel;
+                var rentalStatus = rental.Stav switch
+                {
+                    "CAKA" => "Čaká na schválenie",
+                    "PRENAJATY" => "Schválený",
+                    "ZAMIETNUTY" => "Zamietnutý",
+                    _ => rental.Stav
+                };
                 <li>
                     <details class="disclosure">
                         <summary>
                             <strong>@(string.IsNullOrWhiteSpace(bike.Model) ? T("Bicykel č. {0}", bike.CisloBicykla) : bike.Model)</strong>
-                            <span>@T(rental.Stav)</span>
+                            <span>@T(rentalStatus)</span>
                         </summary>
                         <dl class="preview-facts">
                             <div><dt>@T("Začiatok prenájmu")</dt><dd>@rental.DatumOd.ToString("d")</dd></div>

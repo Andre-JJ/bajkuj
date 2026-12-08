@@ -41,7 +41,7 @@ function updateNotifications() {
     items.forEach((item) => {
         const outsideReminderWindow = item.dataset.notification === "renewal"
             && Number(item.dataset.daysUntilEnd) > preferences.reminderDays;
-        item.hidden = !preferences[item.dataset.notification] || outsideReminderWindow;
+        item.hidden = preferences[item.dataset.notification] === false || outsideReminderWindow;
     });
     const hasNotifications = items.some((item) => !item.hidden);
     notificationMenu.querySelector(".notification-dot").hidden = !hasNotifications;

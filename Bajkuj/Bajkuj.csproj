@@ -32,6 +32,13 @@
     </ItemGroup>
 
     <ItemGroup>
+        <None Update="Templates\ŽB_zmluva_bajkuj_draft.rtf">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+            <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        </None>
+    </ItemGroup>
+
+    <ItemGroup>
         <None Update="Data\Seed\bikes_seed.example.csv">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>

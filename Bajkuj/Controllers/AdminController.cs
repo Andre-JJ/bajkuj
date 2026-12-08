@@ -1,16 +1,19 @@
 using Bajkuj.Data;
 using Bajkuj.Data.Seed;
 using Bajkuj.Models;
+using Bajkuj.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 using static Bajkuj.Localization.AppText;
 
 namespace Bajkuj.Controllers;
 
 [Authorize(Roles = RoleSeeder.Roles.Admin)]
-public class AdminController(ApplicationDbContext db, UserManager<ApplicationUser> userManager) : Controller
+public class AdminController(ApplicationDbContext db, UserManager<ApplicationUser> userManager,
+    ContractDraftService contractDrafts) : Controller
 {
     private const string SettingsSection = "nastavenia";
 
@@ -29,6 +32,8 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
             var bikes = await db.Bicykle.AsNoTracking()
                 .OrderBy(bike => bike.CisloBicykla)
                 .ToListAsync(cancellationToken);
+            ViewData["BikeAvailability"] = await RentalAvailabilityRules.GetCatalogAvailabilityAsync(db,
+                bikes, DateTime.Today, DateTime.Today.AddYears(1), DateTime.UtcNow, cancellationToken);
             return View("~/Views/Shared/_PrototypeBicykle.cshtml", bikes);
         }
 
@@ -36,13 +41,13 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
         {
             ViewData["UpcomingContracts"] = await GetUpcomingContractsAsync(cancellationToken);
             ViewData["TotalBikes"] = await db.Bicykle.CountAsync(cancellationToken);
-            ViewData["AvailableBikes"] = await db.Bicykle
-                .CountAsync(bike => bike.Stav == "VOLNI", cancellationToken);
-            ViewData["RentedBikes"] = await db.Prenajmy
-                .Where(rental => rental.Stav == "PRENAJATY")
-                .Select(rental => rental.BicykelId)
-                .Distinct()
-                .CountAsync(cancellationToken);
+            var availabilityStart = DateTime.Today;
+            var availabilityEnd = availabilityStart.AddYears(1);
+            var bikes = await db.Bicykle.AsNoTracking().ToListAsync(cancellationToken);
+            var bikeAvailability = await RentalAvailabilityRules.GetCatalogAvailabilityAsync(db, bikes,
+                availabilityStart, availabilityEnd, DateTime.UtcNow, cancellationToken);
+            ViewData["AvailableBikes"] = bikeAvailability.Values.Count(status => status == "dostupny");
+            ViewData["RentedBikes"] = bikeAvailability.Values.Count(status => status == "prenajaty");
             ViewData["PendingApprovals"] = await db.Prenajmy
                 .CountAsync(rental => rental.Stav == "CAKA", cancellationToken);
 
@@ -58,8 +63,11 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
 
         if (section == "prehlady")
         {
+            var today = DateTime.Today;
             ViewData["ActiveRentals"] = await db.Prenajmy
-                .CountAsync(rental => rental.Stav == "PRENAJATY", cancellationToken);
+                .CountAsync(rental => rental.Stav == RentalAvailabilityRules.ApprovedStatus &&
+                    rental.DatumOd < today.AddDays(1) &&
+                    (!rental.DatumDo.HasValue || rental.DatumDo.Value >= today), cancellationToken);
             // No payment records or confirmed paid status are available to count safely.
             ViewData["PaidPayments"] = 0m;
             ViewData["OpenServices"] = await db.Servisy
@@ -80,6 +88,8 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
 
         if (section == "zmluvy")
         {
+            ViewData["RentalDecisionSuccess"] = TempData["RentalDecisionSuccess"];
+            ViewData["RentalDecisionError"] = TempData["RentalDecisionError"];
             var contracts = await db.Zmluvy.AsNoTracking()
                 .Include(contract => contract.Prenajom).ThenInclude(rental => rental.User)
                 .Include(contract => contract.Prenajom).ThenInclude(rental => rental.Bicykel)
@@ -129,6 +139,7 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
             var payments = await db.Platby.AsNoTracking()
                 .Include(payment => payment.Prenajom).ThenInclude(rental => rental.User)
                 .Include(payment => payment.Prenajom).ThenInclude(rental => rental.Zmluva)
+                .Include(payment => payment.Prenajom).ThenInclude(rental => rental.Bicykel)
                 .OrderByDescending(payment => payment.DatumPlatby)
                 .ThenByDescending(payment => payment.Id)
                 .ToListAsync(cancellationToken);
@@ -222,6 +233,106 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
         }
 
         return View($"~/Views/Admin/{section}.cshtml");
+    }
+
+    [HttpPost("/admin/zmluvy/{id:int}/rozhodnutie", Name = "AdminDecideRentalContract")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DecideRentalContract(int id, string? decision,
+        CancellationToken cancellationToken)
+    {
+        if (decision is not ("approve" or "reject"))
+            return BadRequest();
+
+        var target = await db.Zmluvy.AsNoTracking()
+            .Where(contract => contract.Id == id)
+            .Select(contract => new { contract.Prenajom.BicykelId })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (target is null)
+            return NotFound();
+
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted,
+            cancellationToken);
+        Zmluva? contractToRestore = null;
+        string? originalRentalStatus = null;
+        string? originalContractStatus = null;
+        try
+        {
+            var lockedBicycles = await db.Bicykle
+                .FromSqlInterpolated($"SELECT * FROM `Bicykle` WHERE `Id` = {target.BicykelId} FOR UPDATE")
+                .ToListAsync(cancellationToken);
+            if (lockedBicycles.Count == 0)
+                return NotFound();
+
+            contractToRestore = await db.Zmluvy
+                .Include(contract => contract.Prenajom).ThenInclude(rental => rental.User)
+                .Include(contract => contract.Prenajom).ThenInclude(rental => rental.Bicykel)
+                .SingleOrDefaultAsync(contract => contract.Id == id, cancellationToken);
+            if (contractToRestore is null)
+                return NotFound();
+
+            var rental = contractToRestore.Prenajom;
+            originalRentalStatus = rental.Stav;
+            originalContractStatus = contractToRestore.Stav;
+            if (rental.Stav != RentalAvailabilityRules.PendingStatus || contractToRestore.Stav is not null)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                TempData["RentalDecisionError"] = T("Tento prenájom už bol spracovaný.");
+                return RedirectToRoute("Admin", new { section = "zmluvy" });
+            }
+
+            if (decision == "approve")
+            {
+                var end = rental.DatumDo ?? rental.DatumOd.AddYears(1);
+                var conflicts = RentalAvailabilityRules.BlockingRentals(db, rental.DatumOd, end,
+                    DateTime.UtcNow);
+                if (await conflicts.AnyAsync(item => item.BicykelId == rental.BicykelId && item.Id != rental.Id,
+                        cancellationToken))
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    TempData["RentalDecisionError"] = T("Termín už nie je dostupný.");
+                    return RedirectToRoute("Admin", new { section = "zmluvy" });
+                }
+
+                rental.Stav = RentalAvailabilityRules.ApprovedStatus;
+                contractToRestore.Stav = "Schválená";
+            }
+            else
+            {
+                rental.Stav = RentalAvailabilityRules.RejectedStatus;
+                contractToRestore.Stav = "Zamietnutá";
+            }
+
+            await db.SaveChangesAsync(cancellationToken);
+            contractToRestore.DokumentUrl = await contractDrafts.GenerateAndStoreAsync(contractToRestore,
+                cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            TempData["RentalDecisionSuccess"] = T(decision == "approve"
+                ? "Prenájom bol schválený. Schválenie nie je podpisom zmluvy."
+                : "Prenájom bol zamietnutý.");
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            if (contractToRestore is not null && originalRentalStatus is not null)
+            {
+                contractToRestore.Prenajom.Stav = originalRentalStatus;
+                contractToRestore.Stav = originalContractStatus;
+                try
+                {
+                    if (!string.IsNullOrWhiteSpace(contractToRestore.DokumentUrl))
+                        await contractDrafts.GenerateAndStoreAsync(contractToRestore, CancellationToken.None);
+                }
+                catch
+                {
+                    // Preserve the original transaction failure; the authorized download remains available.
+                }
+            }
+            throw;
+        }
+
+        return RedirectToRoute("Admin", new { section = "zmluvy" });
     }
 
     [HttpPost("/admin/servis/{id:int}/rozhodnutie")]
@@ -401,6 +512,32 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
         }
 
         return true;
+    }
+
+    [HttpGet("/admin/zmluvy/{id:int}/dokument", Name = "AdminContractDocument")]
+    public async Task<IActionResult> DownloadContractDocument(int id, CancellationToken cancellationToken)
+    {
+        var contract = await db.Zmluvy.AsNoTracking()
+            .Include(item => item.Prenajom).ThenInclude(rental => rental.User)
+            .Include(item => item.Prenajom).ThenInclude(rental => rental.Bicykel)
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (contract is null || string.IsNullOrWhiteSpace(contract.DokumentUrl))
+            return NotFound();
+
+        try
+        {
+            var refreshedKey = await contractDrafts.GenerateAndStoreAsync(contract, cancellationToken);
+            return File(contractDrafts.OpenRead(refreshedKey), "application/rtf",
+                $"Zmluva-{contract.Id}-navrh.rtf");
+        }
+        catch (FileNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (ArgumentException)
+        {
+            return NotFound();
+        }
     }
 
     [HttpPost("/admin/pridat-admina", Name = "CreateAdmin")]

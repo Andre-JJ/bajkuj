@@ -59,7 +59,14 @@
         <div class="workspace">
             <header class="topbar">
                 <partial name="_LanguageSwitcher" />
-                <partial name="_PrototypeNotifications" model="isAdminPreview" />
+                @if (isAdminPreview)
+                {
+                    <partial name="_PrototypeNotifications" model="true" />
+                }
+                else
+                {
+                    @await Component.InvokeAsync("UserMessageNotifications")
+                }
                 <span class="topbar-divider" aria-hidden="true"></span>
                 <div class="account">
                     @if (!showProfile)
