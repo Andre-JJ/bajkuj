@@ -27,7 +27,14 @@
       <span class="icon icon-history" aria-hidden="true"></span><h2 id="activity-heading">@T("Posledná aktivita")</h2>
       <a class="all" asp-route="Admin" asp-route-role="admin" asp-route-section="aktivita">@T("Zobraziť všetko") <span class="icon icon-arrow" aria-hidden="true"></span></a>
     </header>
-    <partial name="_PrototypeActivityList" model="Model" />
+    @if (Model.Count == 0)
+    {
+      <p class="quiet">@T("Zatiaľ nie sú zaznamenané žiadne aktivity.")</p>
+    }
+    else
+    {
+      <partial name="_PrototypeActivityList" model="Model" />
+    }
   </section>
   <section class="panel" aria-labelledby="contracts-heading">
     <header>

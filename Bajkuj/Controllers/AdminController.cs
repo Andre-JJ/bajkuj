@@ -627,6 +627,25 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
     private async Task<IReadOnlyList<PrototypeActivity>> GetActivitiesAsync(int? perSourceLimit,
         CancellationToken cancellationToken)
     {
+        IQueryable<Zmluva> rentalsQuery = db.Zmluvy.AsNoTracking()
+            .Where(contract => contract.DatumVytvorenia.HasValue)
+            .OrderByDescending(contract => contract.DatumVytvorenia);
+        if (perSourceLimit.HasValue)
+            rentalsQuery = rentalsQuery.Take(perSourceLimit.Value);
+        var rentals = await rentalsQuery
+            .Select(contract => new
+            {
+                contract.Id,
+                contract.CisloZmluvy,
+                Timestamp = contract.DatumVytvorenia!.Value,
+                contract.Prenajom.User.Meno,
+                contract.Prenajom.User.Priezvisko,
+                contract.Prenajom.User.Email,
+                contract.Prenajom.Bicykel.Model,
+                contract.Prenajom.Bicykel.CisloBicykla
+            })
+            .ToListAsync(cancellationToken);
+
         IQueryable<Zmluva> contractsQuery = db.Zmluvy.AsNoTracking()
             .Where(contract => contract.DatumPodpisu.HasValue)
             .OrderByDescending(contract => contract.DatumPodpisu);
@@ -637,7 +656,10 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
             {
                 contract.Id,
                 contract.CisloZmluvy,
-                Timestamp = contract.DatumPodpisu!.Value
+                Timestamp = contract.DatumPodpisu!.Value,
+                contract.Prenajom.User.Meno,
+                contract.Prenajom.User.Priezvisko,
+                contract.Prenajom.User.Email
             })
             .ToListAsync(cancellationToken);
 
@@ -654,7 +676,40 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
                 ContractNumber = payment.Prenajom.Zmluva == null
                     ? null
                     : payment.Prenajom.Zmluva.CisloZmluvy,
-                Timestamp = payment.DatumPlatby!.Value
+                Timestamp = payment.DatumPlatby!.Value,
+                payment.Prenajom.User.Meno,
+                payment.Prenajom.User.Priezvisko,
+                payment.Prenajom.User.Email
+            })
+            .ToListAsync(cancellationToken);
+
+        IQueryable<Bicykel> bikesQuery = db.Bicykle.AsNoTracking()
+            .OrderByDescending(bike => bike.DatumPridania);
+        if (perSourceLimit.HasValue)
+            bikesQuery = bikesQuery.Take(perSourceLimit.Value);
+        var bikes = await bikesQuery
+            .Select(bike => new
+            {
+                bike.Model,
+                bike.CisloBicykla,
+                Timestamp = bike.DatumPridania
+            })
+            .ToListAsync(cancellationToken);
+
+        IQueryable<Hodnotenie> feedbackQuery = db.Hodnotenia.AsNoTracking()
+            .OrderByDescending(feedback => feedback.DatumOdoslania);
+        if (perSourceLimit.HasValue)
+            feedbackQuery = feedbackQuery.Take(perSourceLimit.Value);
+        var feedback = await feedbackQuery
+            .Select(item => new
+            {
+                item.Tema,
+                item.Rating,
+                item.Komentar,
+                Timestamp = item.DatumOdoslania,
+                item.Pouzivatel.Meno,
+                item.Pouzivatel.Priezvisko,
+                item.Pouzivatel.Email
             })
             .ToListAsync(cancellationToken);
 
@@ -671,38 +726,93 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
                 service.Stav,
                 service.Bicykel.Model,
                 service.Bicykel.CisloBicykla,
-                Timestamp = service.DatumServisu!.Value
+                Timestamp = service.DatumServisu!.Value,
+                FirstName = service.User == null ? null : service.User.Meno,
+                LastName = service.User == null ? null : service.User.Priezvisko,
+                Email = service.User == null ? null : service.User.Email
             })
             .ToListAsync(cancellationToken);
 
-        var activities = new List<PrototypeActivity>(contracts.Count + payments.Count + services.Count);
+        IQueryable<SpravaKonverzacie> messagesQuery = db.SpravyKonverzacie.AsNoTracking()
+            .OrderByDescending(message => message.DatumOdoslania);
+        if (perSourceLimit.HasValue)
+            messagesQuery = messagesQuery.Take(perSourceLimit.Value);
+        var messages = await messagesQuery
+            .Select(message => new
+            {
+                message.Konverzacia.Nazov,
+                message.Text,
+                Timestamp = message.DatumOdoslania,
+                message.Odosielatel.Meno,
+                message.Odosielatel.Priezvisko,
+                message.Odosielatel.Email
+            })
+            .ToListAsync(cancellationToken);
+
+        var activities = new List<PrototypeActivity>(rentals.Count + contracts.Count + payments.Count +
+            bikes.Count + feedback.Count + services.Count + messages.Count);
+        activities.AddRange(rentals.Select(rental =>
+        {
+            var tenant = FormatTenantName(rental.Meno, rental.Priezvisko, rental.Email);
+            var bicycle = string.IsNullOrWhiteSpace(rental.Model)
+                ? $"BK-{rental.CisloBicykla:D3}"
+                : $"{rental.Model} · BK-{rental.CisloBicykla:D3}";
+            var contractNumber = string.IsNullOrWhiteSpace(rental.CisloZmluvy)
+                ? $"Zmluva #{rental.Id}"
+                : rental.CisloZmluvy;
+
+            return new PrototypeActivity(
+                "bike",
+                "Vytvorený prenájom",
+                $"{tenant} · {bicycle} · {contractNumber}",
+                rental.Timestamp,
+                FormatRelativeTime(rental.Timestamp));
+        }));
         activities.AddRange(contracts.Select(contract => new PrototypeActivity(
             "file",
             "Uzavretá zmluva",
-            string.IsNullOrWhiteSpace(contract.CisloZmluvy)
+            $"{FormatTenantName(contract.Meno, contract.Priezvisko, contract.Email)} · " +
+            (string.IsNullOrWhiteSpace(contract.CisloZmluvy)
                 ? $"Zmluva #{contract.Id}"
-                : contract.CisloZmluvy,
+                : contract.CisloZmluvy),
             contract.Timestamp,
             FormatRelativeTime(contract.Timestamp))));
         activities.AddRange(payments.Select(payment => new PrototypeActivity(
             "card",
             "Prijatá platba",
+            $"{FormatTenantName(payment.Meno, payment.Priezvisko, payment.Email)} · " +
             $"{PrototypeOperations.Money(payment.Suma)} · " +
             (string.IsNullOrWhiteSpace(payment.ContractNumber)
                 ? $"Platba #{payment.Id}"
                 : payment.ContractNumber),
             payment.Timestamp,
             FormatRelativeTime(payment.Timestamp))));
+        activities.AddRange(bikes.Select(bike => new PrototypeActivity(
+            "bike",
+            "Pridaný bicykel",
+            string.IsNullOrWhiteSpace(bike.Model)
+                ? $"BK-{bike.CisloBicykla:D3}"
+                : $"{bike.Model} · BK-{bike.CisloBicykla:D3}",
+            bike.Timestamp,
+            FormatRelativeTime(bike.Timestamp))));
+        activities.AddRange(feedback.Select(item => new PrototypeActivity(
+            "info",
+            "Odoslaná spätná väzba",
+            $"{FormatTenantName(item.Meno, item.Priezvisko, item.Email)} · {T(item.Tema)} · " +
+            $"{item.Rating}/5 · {PreviewActivityText(item.Komentar)}",
+            item.Timestamp,
+            FormatRelativeTime(item.Timestamp))));
         activities.AddRange(services.Select(service =>
         {
             var bicycle = string.IsNullOrWhiteSpace(service.Model)
                 ? $"Bicykel #{service.CisloBicykla}"
                 : $"{service.Model} · #{service.CisloBicykla}";
-            var detail = string.IsNullOrWhiteSpace(service.Popis)
-                ? bicycle
-                : $"{bicycle} · {service.Popis}";
+            var serviceUser = FormatTenantName(service.FirstName ?? "", service.LastName ?? "", service.Email);
+            var detail = $"{bicycle} · {serviceUser}";
+            if (!string.IsNullOrWhiteSpace(service.Popis))
+                detail += $" · {service.Popis}";
             if (!string.IsNullOrWhiteSpace(service.Stav))
-                detail += $" · {service.Stav}";
+                detail += $" · {T(service.Stav)}";
 
             return new PrototypeActivity(
                 "wrench",
@@ -711,6 +821,13 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
                 service.Timestamp,
                 FormatRelativeTime(service.Timestamp));
         }));
+        activities.AddRange(messages.Select(message => new PrototypeActivity(
+            "mail",
+            "Odoslaná správa",
+            $"{message.Nazov} · {FormatTenantName(message.Meno, message.Priezvisko, message.Email)} · " +
+            PreviewActivityText(message.Text),
+            message.Timestamp,
+            FormatRelativeTime(message.Timestamp))));
 
         var orderedActivities = activities.OrderByDescending(activity => activity.Timestamp);
         return perSourceLimit.HasValue
@@ -725,36 +842,43 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
         {
             var until = -difference;
             if (until.TotalMinutes < 1)
-                return "o chvíľu";
+                return T("o chvíľu");
             if (until.TotalHours < 1)
-                return $"o {(int)Math.Ceiling(until.TotalMinutes)} min";
+                return T("o {0} min", (int)Math.Ceiling(until.TotalMinutes));
             if (until.TotalDays < 1)
             {
                 var hours = (int)Math.Ceiling(until.TotalHours);
-                return hours == 1 ? "o 1 hodinu" : $"o {hours} hodín";
+                return hours == 1 ? T("o 1 hodinu") : T("o {0} hodín", hours);
             }
 
             var futureDays = (int)Math.Ceiling(until.TotalDays);
             return futureDays switch
             {
-                1 => "o 1 deň",
-                >= 2 and <= 4 => $"o {futureDays} dni",
-                _ => $"o {futureDays} dní"
+                1 => T("o 1 deň"),
+                >= 2 and <= 4 => T("o {0} dni", futureDays),
+                _ => T("o {0} dní", futureDays)
             };
         }
 
         if (difference.TotalMinutes < 1)
-            return "práve teraz";
+            return T("práve teraz");
         if (difference.TotalHours < 1)
-            return $"pred {(int)difference.TotalMinutes} min";
+            return T("pred {0} min", (int)difference.TotalMinutes);
         if (difference.TotalDays < 1)
         {
             var hours = (int)difference.TotalHours;
-            return hours == 1 ? "pred 1 hodinou" : $"pred {hours} hodinami";
+            return hours == 1 ? T("pred 1 hodinou") : T("pred {0} hodinami", hours);
         }
 
         var days = (int)difference.TotalDays;
-        return days == 1 ? "pred 1 dňom" : $"pred {days} dňami";
+        return days == 1 ? T("pred 1 dňom") : T("pred {0} dňami", days);
+    }
+
+    private static string PreviewActivityText(string text)
+    {
+        const int maxLength = 120;
+        var preview = text.Trim();
+        return preview.Length <= maxLength ? preview : $"{preview[..maxLength]}…";
     }
 }
 
