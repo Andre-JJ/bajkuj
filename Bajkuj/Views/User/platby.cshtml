@@ -14,10 +14,11 @@
     var hasEmptyStatus = Model.Any(payment => string.IsNullOrWhiteSpace(payment.Stav));
 
     var pendingTotal = Model.Where(payment =>
-            string.IsNullOrWhiteSpace(payment.Stav) && !payment.DatumPlatby.HasValue &&
-            payment.Prenajom.Stav != RentalAvailabilityRules.RejectedStatus)
+            payment.Stav == "Čaká na úhradu" && !payment.DatumPlatby.HasValue &&
+            payment.Prenajom.Stav != RentalAvailabilityRules.RejectedStatus &&
+            payment.Prenajom.Stav != RentalAvailabilityRules.ApprovedStatus)
         .Sum(payment => payment.Suma);
-    const decimal paidTotal = 0m;
+    var paidTotal = Model.Where(payment => payment.Stav == "Uhradené").Sum(payment => payment.Suma);
     const decimal overdueTotal = 0m;
 }
 
@@ -61,13 +62,7 @@
                         ? $"BK-{payment.Prenajom.Bicykel.CisloBicykla:D3}"
                         : $"{payment.Prenajom.Bicykel.Model} · BK-{payment.Prenajom.Bicykel.CisloBicykla:D3}";
                     var rentalPeriod = $"{payment.Prenajom.DatumOd.ToString("d")} – {payment.Prenajom.DatumDo?.ToString("d") ?? "—"}";
-                    var isRejected = payment.Prenajom.Stav == RentalAvailabilityRules.RejectedStatus;
-                    var isDue = string.IsNullOrWhiteSpace(payment.Stav) && !payment.DatumPlatby.HasValue && !isRejected;
-                    var displayStatus = !string.IsNullOrWhiteSpace(payment.Stav)
-                        ? T(payment.Stav)
-                        : payment.DatumPlatby.HasValue
-                            ? T("Platba zaznamenaná")
-                            : T("Bez zaznamenanej platby");
+                    var displayStatus = string.IsNullOrWhiteSpace(payment.Stav) ? "—" : T(payment.Stav);
                     var displayMethod = string.IsNullOrWhiteSpace(payment.SposobPlatby) ? "—" : T(payment.SposobPlatby);
                     <tr data-filter-value="@statusFilter">
                         <td>#@payment.Id</td>
@@ -76,14 +71,8 @@
                         <td>@rentalPeriod</td>
                         <td>—</td>
                         <td>@displayMethod</td>
-                        <td>@PrototypeOperations.Money(payment.Suma) @if (isDue) { <small>@T("K úhrade")</small> }</td>
-                        <td>
-                            <span class="contract-status" data-status="@(payment.Stav ?? "")">@displayStatus</span>
-                            @if (isRejected)
-                            {
-                                <small>@T("Prenájom zamietnutý")</small>
-                            }
-                        </td>
+                        <td>@PrototypeOperations.Money(payment.Suma)</td>
+                        <td><span class="contract-status" data-status="@(payment.Stav ?? "")">@displayStatus</span></td>
                     </tr>
                 }
             </tbody>

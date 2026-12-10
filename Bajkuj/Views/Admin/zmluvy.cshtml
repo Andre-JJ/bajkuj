@@ -124,7 +124,8 @@
             <summary>@T("Interný identifikátor") @number · @tenant</summary>
             <div class="disclosure-body">
                 <partial name="_PrototypeAgreement" model="contract" />
-                @if (contract.Prenajom.Stav == "CAKA" && contract.Stav is null)
+                @if (contract.Prenajom.Stav == "CAKA" &&
+                    (contract.Stav is null || contract.Stav == "Čaká na schválenie"))
                 {
                     <div class="preview-links">
                         <form asp-route="AdminDecideRentalContract" asp-route-id="@contract.Id" method="post">

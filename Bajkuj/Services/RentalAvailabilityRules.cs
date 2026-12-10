@@ -24,7 +24,8 @@ public static class RentalAvailabilityRules
             (!rental.DatumDo.HasValue || rental.DatumDo.Value >= start) &&
             (rental.Stav == ApprovedStatus ||
              rental.Stav == PendingStatus &&
-             (rental.Zmluva == null || rental.Zmluva.Stav != "Zamietnutá") &&
+             (rental.Zmluva == null ||
+              rental.Zmluva.Stav != "Zamietnutá" && rental.Zmluva.Stav != "Zamietnuté") &&
              (rental.Zmluva == null || !rental.Zmluva.DatumVytvorenia.HasValue ||
               rental.Zmluva.DatumVytvorenia.Value > holdExpiryCutoff)));
     }

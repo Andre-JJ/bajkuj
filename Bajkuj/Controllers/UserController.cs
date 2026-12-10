@@ -516,14 +516,14 @@ public class UserController(ApplicationDbContext db, UserManager<ApplicationUser
                 Suma = bicycle.CenaRocne,
                 DatumPlatby = null,
                 SposobPlatby = null,
-                Stav = null
+                Stav = "Čaká na úhradu"
             });
             var contract = new Zmluva
             {
                 Prenajom = rental,
                 DatumVytvorenia = utcNow,
                 DatumPodpisu = null,
-                Stav = null
+                Stav = "Čaká na schválenie"
             };
             rental.Zmluva = contract;
 

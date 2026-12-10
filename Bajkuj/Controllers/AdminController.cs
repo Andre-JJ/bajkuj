@@ -16,6 +16,7 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
     ContractDraftService contractDrafts) : Controller
 {
     private const string SettingsSection = "nastavenia";
+    private const string AwaitingApprovalContractStatus = "Čaká na schválenie";
 
     [HttpGet("/admin/{section}", Name = "Admin")]
     public async Task<IActionResult> Preview(string section, int? conversationId,
@@ -268,10 +269,21 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
             var rental = contractToRestore.Prenajom;
             originalRentalStatus = rental.Stav;
             originalContractStatus = contractToRestore.Stav;
-            if (rental.Stav != RentalAvailabilityRules.PendingStatus || contractToRestore.Stav is not null)
+            if (rental.Stav != RentalAvailabilityRules.PendingStatus ||
+                contractToRestore.Stav is not (null or AwaitingApprovalContractStatus))
             {
                 await transaction.RollbackAsync(cancellationToken);
                 TempData["RentalDecisionError"] = T("Tento prenájom už bol spracovaný.");
+                return RedirectToRoute("Admin", new { section = "zmluvy" });
+            }
+
+            var associatedPayments = await db.Platby
+                .Where(payment => payment.PrenajomId == rental.Id)
+                .ToListAsync(cancellationToken);
+            if (associatedPayments.Count != 1)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                TempData["RentalDecisionError"] = T("Tento prenájom musí mať presne jednu priradenú platbu.");
                 return RedirectToRoute("Admin", new { section = "zmluvy" });
             }
 
@@ -289,12 +301,14 @@ public class AdminController(ApplicationDbContext db, UserManager<ApplicationUse
                 }
 
                 rental.Stav = RentalAvailabilityRules.ApprovedStatus;
-                contractToRestore.Stav = "Schválená";
+                contractToRestore.Stav = "Schválené";
+                associatedPayments[0].Stav = "Uhradené";
             }
             else
             {
                 rental.Stav = RentalAvailabilityRules.RejectedStatus;
-                contractToRestore.Stav = "Zamietnutá";
+                contractToRestore.Stav = "Zamietnuté";
+                associatedPayments[0].Stav = "Neuhradené";
             }
 
             await db.SaveChangesAsync(cancellationToken);
